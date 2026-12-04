@@ -1,4 +1,4 @@
-// === START: ide-editors.js — PART 1 OF 4 ===
+// === START: ide-editors.js — FIRST HALF (PART 3 OF 5) ===
 
 import {
   APP_FRAMEWORKS,
@@ -95,6 +95,7 @@ function getFileBadge(path) {
   if (path.endsWith(".md")) return `<span class="w-5 h-5 rounded-md bg-cyan-500/20 text-cyan-300 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">MD</span>`;
   if (isImageFile(path) || path.endsWith(".svg")) return `<span class="w-5 h-5 rounded-md bg-rose-500/20 text-rose-300 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">IMG</span>`;
   if (path.endsWith(".properties") || path.endsWith(".spec")) return `<span class="w-5 h-5 rounded-md bg-slate-500/25 text-slate-300 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">P</span>`;
+  if (path.endsWith(".jks") || path.endsWith(".keystore")) return `<span class="w-5 h-5 rounded-md bg-emerald-500/25 text-emerald-300 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">KEY</span>`;
   return `<span class="w-5 h-5 rounded-md bg-slate-500/20 text-slate-400 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">•</span>`;
 }
 
@@ -134,7 +135,7 @@ function sanitizeRepoName(raw) {
 }
 
 // ======================================================
-// 1. Full-Screen Mobile Web Code Editor
+// 1. Full-Screen Mobile Web Code Editor (Preserved 100%)
 // ======================================================
 export function renderProCodeEditor(ctx) {
   const { state, saveProjects, navigate, showToast, render } = ctx;
@@ -310,7 +311,7 @@ function renderFolderTreeHtml(node, prefix, expandedMap, activePath, dirtyMap = 
   for (const fname of Object.keys(node.folders).sort()) {
     const fullFolder = prefix ? `${prefix}/${fname}` : fname;
     const isOpen = !!expandedMap[fullFolder];
-    const folderColor = fname === "res" || fname === "assets" ? "text-amber-400" : "text-sky-400";
+    const folderColor = fname === "res" || fname === "assets" ? "text-amber-400" : fname === "keystore" ? "text-emerald-400" : "text-sky-400";
     html += `
       <div>
         <div class="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-white/5">
@@ -339,8 +340,6 @@ function renderFolderTreeHtml(node, prefix, expandedMap, activePath, dirtyMap = 
   }
   return html;
 }
-// === END: ide-editors.js — PART 1 OF 4 ===
-// === START: ide-editors.js — PART 2 OF 4 (paste directly below PART 1) ===
 
 export function renderProGithubBuild(ctx) {
   const { state, ghFetch, showToast, render, navigate, confirmLogout, loginWithGithub, loadGithubRepos } = ctx;
@@ -358,6 +357,7 @@ export function renderProGithubBuild(ctx) {
       "android/app/src/main": true,
       lib: true,
       www: true,
+      keystore: true,
       ".github": true,
       ".github/workflows": true
     };
@@ -373,6 +373,7 @@ export function renderProGithubBuild(ctx) {
   if (!state.ghLogcat) state.ghLogcat = JSON.parse(localStorage.getItem("wevlo_logcat") || "[]");
   if (!state.activeBuild) state.activeBuild = JSON.parse(localStorage.getItem("wevlo_active_build") || "null");
   if (state.ghAutoSyncYaml === undefined) state.ghAutoSyncYaml = false;
+  if (state.ghAutoBumpVersion === undefined) state.ghAutoBumpVersion = true;
   if (!state.newRepoPriv) state.newRepoPriv = "private";
   if (!state.newRepoLang) state.newRepoLang = "java";
   if (state.newRepoStarter === undefined) state.newRepoStarter = true;
@@ -556,10 +557,10 @@ export function renderProGithubBuild(ctx) {
           state.activeBuild.progress = 100;
           if (latest.conclusion === "success") {
             state.activeBuild.status = "success";
-            appendBuildLog("Cloud build succeeded! Checking APK download...");
+            appendBuildLog("Cloud build succeeded! Refreshing tree & APK download...");
             const out = await resolveBuildOutputs(repoFull, latest.id, latest.run_number);
             Object.assign(state.activeBuild, out);
-            showToast(out.apkUrl || out.artifactApiUrl ? "APK Ready to Download!" : "Build succeeded!", "success");
+            showToast(out.apkUrl || out.artifactApiUrl ? "APK Ready! Installs as update without deleting old app." : "Build succeeded!", "success");
           } else {
             state.activeBuild.status = "failed";
             const failedStep = (state.activeBuild.steps || []).find((s) => s.conclusion === "failure");
@@ -665,7 +666,7 @@ export function renderProGithubBuild(ctx) {
     const branch = state.ghBranch || "main";
     const files = state.ghTreeFiles || [];
     const activeFw = state.ghManualFw || detectFramework(files);
-    const candidatePaths = ["app/build.gradle.kts", "app/build.gradle", "app/src/main/res/values/strings.xml", "app/src/main/AndroidManifest.xml", "pubspec.yaml", "android/app/build.gradle.kts", "android/app/build.gradle", "android/app/src/main/AndroidManifest.xml", "capacitor.config.json", "package.json", "buildozer.spec"].filter((p) => files.some((f) => f.path === p));
+    const candidatePaths = ["version.json", "app/build.gradle.kts", "app/build.gradle", "app/src/main/res/values/strings.xml", "app/src/main/AndroidManifest.xml", "pubspec.yaml", "android/app/build.gradle.kts", "android/app/build.gradle", "android/app/src/main/AndroidManifest.xml", "capacitor.config.json", "package.json", "buildozer.spec"].filter((p) => files.some((f) => f.path === p));
     const filesMap = {};
     for (const p of candidatePaths) {
       const k = draftKey(p, repoFull);
@@ -689,7 +690,7 @@ export function renderProGithubBuild(ctx) {
 
   window.updateRepoAppConfigField = (field, val) => { getRepoAppConfig(state.selectedGhRepo)[field] = val; };
 
-  window.applyRepoAppConfig = async () => {
+  window.applyRepoAppConfig = async (silent = false) => {
     if (!state.githubToken || !state.selectedGhRepo) return;
     const repoFull = state.selectedGhRepo, branch = state.ghBranch || "main", files = state.ghTreeFiles || [];
     const activeFw = state.ghManualFw || detectFramework(files);
@@ -699,18 +700,21 @@ export function renderProGithubBuild(ctx) {
     cfg.packageName = cleanPkg;
     cfg.versionName = sanitizeVersionName(cfg.versionName, "1.0.0");
     cfg.versionCode = String(sanitizeVersionCode(cfg.versionCode, 1));
-    const candidatePaths = ["app/build.gradle.kts", "app/build.gradle", "app/src/main/res/values/strings.xml", "app/src/main/AndroidManifest.xml", "pubspec.yaml", "android/app/build.gradle.kts", "android/app/build.gradle", "android/app/src/main/AndroidManifest.xml", "capacitor.config.json", "package.json", "buildozer.spec"].filter((p) => files.some((f) => f.path === p));
+    const candidatePaths = ["version.json", "app/build.gradle.kts", "app/build.gradle", "app/src/main/res/values/strings.xml", "app/src/main/AndroidManifest.xml", "pubspec.yaml", "android/app/build.gradle.kts", "android/app/build.gradle", "android/app/src/main/AndroidManifest.xml", "capacitor.config.json", "package.json", "buildozer.spec"].filter((p) => files.some((f) => f.path === p));
     try {
-      showToast("Applying App Name, Package & Version...", "info");
+      if (!silent) showToast("Applying App Name, Package & Version...", "info");
       const filesMap = {};
       for (const p of candidatePaths) {
         try { filesMap[p] = fromBase64Utf8((await ghFetch(`/repos/${repoFull}/contents/${p}?ref=${encodeURIComponent(branch)}`)).content || ""); } catch {}
       }
       const updates = applyAppConfigToFiles(filesMap, cfg, activeFw);
       const changedPaths = Object.keys(updates);
-      if (changedPaths.length === 0) { showToast("Config already matches repo files!", "info"); return render(); }
+      if (changedPaths.length === 0) {
+        if (!silent) { showToast("Config already matches repo files!", "info"); render(); }
+        return;
+      }
       for (const p of changedPaths) {
-        await ghPutFileSafe(repoFull, p, updates[p], `Update app config (${cfg.packageName} v${cfg.versionName})`, branch);
+        await ghPutFileSafe(repoFull, p, updates[p], `Update app config (${cfg.packageName} v${cfg.versionName} #${cfg.versionCode})`, branch);
         const k = draftKey(p, repoFull);
         delete state.ghDrafts[k];
         delete state.ghDirtyMap[k];
@@ -718,7 +722,7 @@ export function renderProGithubBuild(ctx) {
       }
       addLogcat("I", "AppConfig", `Updated ${changedPaths.join(", ")}`);
       await window.refreshGhTree();
-      showToast(`Updated ${changedPaths.length} file(s) on GitHub!`, "success");
+      if (!silent) showToast(`Updated ${changedPaths.length} file(s) on GitHub!`, "success");
     } catch (e) { showToast("Failed: " + e.message, "error"); }
   };
 
@@ -731,12 +735,12 @@ export function renderProGithubBuild(ctx) {
     try {
       showToast("Repairing .github/workflows/wevlo-build.yml...", "info");
       const wfContent = generateWorkflowYaml(branch, task, cfg.versionName || "1.0", useCloudSign, activeFw, cfg.packageName || "com.wevlo.app");
-      await ghPutFileSafe(state.selectedGhRepo, ".github/workflows/wevlo-build.yml", wfContent, `Reset ${activeFw} workflow`, branch);
+      await ghPutFileSafe(state.selectedGhRepo, ".github/workflows/wevlo-build.yml", wfContent, `Reset ${activeFw} workflow (Fixed Keystore + Auto-Updater)`, branch);
       const k = draftKey(".github/workflows/wevlo-build.yml");
       delete state.ghDrafts[k]; delete state.ghDirtyMap[k];
       if (state.ghIdeActivePath === ".github/workflows/wevlo-build.yml") { state.ghIdeContent = wfContent; state.ghLastSavedContent = wfContent; state.ghIdeDirty = false; }
       await window.refreshGhTree();
-      showToast("Workflow YAML repaired! Ready to build.", "success");
+      showToast("Workflow YAML repaired with Fixed Keystore! Ready to build.", "success");
     } catch (e) { showToast(e.message, "error"); }
   };
 
@@ -779,10 +783,25 @@ export function renderProGithubBuild(ctx) {
       return showToast("Failed to save modified files: " + e.message, "error");
     }
 
+    // Auto-increment VersionCode (+1) on build if enabled so updates install without uninstalling old app
+    let bumpedMsg = "";
+    if (state.ghAutoBumpVersion) {
+      if (!cfg.loaded) await window.loadRepoAppConfig(true);
+      const nextCode = (parseInt(cfg.versionCode, 10) || 1) + 1;
+      cfg.versionCode = String(nextCode);
+      const vParts = (cfg.versionName || "1.0.0").split(".");
+      if (vParts.length >= 3 && /^\d+$/.test(vParts[2])) {
+        vParts[2] = String(parseInt(vParts[2], 10) + 1);
+        cfg.versionName = vParts.join(".");
+      }
+      await window.applyRepoAppConfig(true);
+      bumpedMsg = ` Auto-bumped to v${cfg.versionName} (#${cfg.versionCode}).`;
+    }
+
     state.activeBuild = {
       repoFull, branch, task, framework: activeFw, status: "running", progress: 15, prevRunId, runId: null, runNumber: null,
       startedAt: new Date().toLocaleTimeString(),
-      logs: [{ time: new Date().toLocaleTimeString(), msg: `Starting ${activeFw.toUpperCase()} build (${task})...${savedBeforeBuild ? ` Pushed ${savedBeforeBuild} edited file(s).` : ""}`, isErr: false }],
+      logs: [{ time: new Date().toLocaleTimeString(), msg: `Starting ${activeFw.toUpperCase()} build (${task})...${bumpedMsg}${savedBeforeBuild ? ` Pushed ${savedBeforeBuild} edited file(s).` : ""}`, isErr: false }],
       steps: [], compilerErrors: [], apkUrl: "", apkApiUrl: "", apkName: "", apkSize: "", artifactApiUrl: "", artifactName: "", artifactSize: "", errorSummary: ""
     };
     saveActiveBuild();
@@ -796,15 +815,15 @@ export function renderProGithubBuild(ctx) {
       if (state.ghAutoSyncYaml || !hasYaml) {
         const useCloudSign = !!localStorage.getItem("wevlo_cloud_signed_" + repoFull);
         const wfContent = generateWorkflowYaml(branch, task, cfg.versionName || "1.0", useCloudSign, activeFw, cfg.packageName || "com.wevlo.app");
-        await ghPutFileSafe(repoFull, ".github/workflows/wevlo-build.yml", wfContent, `Run ${activeFw} ${task}`, branch);
-        appendBuildLog("Workflow synced & pushed to GitHub Actions. Polling steps...");
+        await ghPutFileSafe(repoFull, ".github/workflows/wevlo-build.yml", wfContent, `Run ${activeFw} ${task} (v${cfg.versionName})`, branch);
+        appendBuildLog("Workflow synced (Fixed Keystore + Auto-Updater). Polling steps...");
       } else {
         const targetWf = wfFiles[0].path.split("/").pop();
         try {
           await ghFetch(`/repos/${repoFull}/actions/workflows/${targetWf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: branch }) });
-          appendBuildLog(`Triggered custom workflow (${targetWf})...`);
+          appendBuildLog(`Triggered workflow (${targetWf}) with permanent Keystore...`);
         } catch (dispErr) {
-          if (savedBeforeBuild > 0) appendBuildLog(`Push triggered GitHub Actions (${targetWf}). Polling steps...`);
+          if (savedBeforeBuild > 0 || bumpedMsg) appendBuildLog(`Push triggered GitHub Actions (${targetWf}). Polling steps...`);
           else throw new Error(`${targetWf} could not be triggered manually (${dispErr.message}). Tap Repair & Rebuild.`);
         }
       }
@@ -817,8 +836,54 @@ export function renderProGithubBuild(ctx) {
       render();
     }
   };
-// === END: ide-editors.js — PART 2 OF 4 ===
-// === START: ide-editors.js — PART 3 OF 4 (paste directly below PART 2) ===
+// === END: ide-editors.js — FIRST HALF (PART 3 OF 5) ===
+// === START: ide-editors.js — SECOND HALF (PART 4 OF 5, paste directly below PART 3) ===
+
+  // ======================================================
+  // Keystore Download (.jks) & Custom Keystore Import
+  // ======================================================
+  window.downloadRepoKeystoreFile = async () => {
+    if (!state.githubToken || !state.selectedGhRepo) {
+      return showToast("Please select a GitHub repository first!", "error");
+    }
+    const repoFull = state.selectedGhRepo;
+    const branch = state.ghBranch || "main";
+    try {
+      showToast("Fetching Keystore (.jks) from GitHub...", "info");
+      const data = await ghFetch(`/repos/${repoFull}/contents/keystore/wevlo_release.jks?ref=${encodeURIComponent(branch)}`);
+      const cleanB64 = (data.content || "").replace(/\s/g, "");
+      if (!cleanB64) throw new Error("Keystore file is empty.");
+      const binStr = atob(cleanB64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${repoFull.split("/")[1] || "wevlo"}-release-key.jks`;
+      a.click();
+      showToast("✓ Keystore (.jks) downloaded! Keep this file safe for future updates.", "success");
+    } catch {
+      showToast("No .jks saved on GitHub yet. Run 'Start Build' once to auto-generate & save it!", "error");
+    }
+  };
+
+  window.importRepoKeystoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!state.githubToken || !state.selectedGhRepo) {
+      return showToast("Please select a GitHub repository first!", "error");
+    }
+    try {
+      showToast("Uploading Keystore (.jks) to GitHub...", "info");
+      const b64 = arrayBufferToBase64(await file.arrayBuffer());
+      await ghPutFileSafe(state.selectedGhRepo, "keystore/wevlo_release.jks", b64, "Upload custom release keystore", state.ghBranch || "main", true);
+      await window.refreshGhTree();
+      showToast("✓ Custom Keystore saved to keystore/wevlo_release.jks on GitHub!", "success");
+    } catch (err) {
+      showToast("Keystore upload failed: " + err.message, "error");
+    }
+  };
 
   window.setupMissingFilesForLang = async (fw) => {
     if (!state.selectedGhRepo) return;
@@ -1075,35 +1140,57 @@ export function renderProGithubBuild(ctx) {
     } catch (err) { showToast("Upload error: " + err.message, "error"); }
   };
 
+  // ======================================================
+  // SMART ZIP / FILES IMPORT (ASK USER: KEEP OLD FILES VS DELETE OLD FILES + EXISTING REPO VS NEW REPO)
+  // ======================================================
+  function detectSingleWrapperPrefix(paths = []) {
+    if (!paths.length) return "";
+    const firstSegs = new Set(paths.map((p) => p.split("/")[0]).filter(Boolean));
+    if (firstSegs.size !== 1) return "";
+    const onlyRoot = Array.from(firstSegs)[0];
+    const standardAppDirs = ["app", "src", "lib", "www", "android", "assets", "res", "keystore", ".github"];
+    if (standardAppDirs.includes(onlyRoot) || !paths.every((p) => p.includes("/"))) return "";
+    return onlyRoot + "/";
+  }
+
+  function openSmartImportModal(defaultName, entries) {
+    const rawPaths = entries.map((x) => x.path);
+    const wrapperPrefix = detectSingleWrapperPrefix(rawPaths);
+    const hasRepos = (state.githubRepos || []).length > 0;
+    const defaultRepo = state.selectedGhRepo || (hasRepos ? state.githubRepos[0].full_name : "");
+
+    state.ghImportMenuOpen = false;
+    state.ghPendingImport = { defaultName: sanitizeRepoName(defaultName), entries, wrapperPrefix };
+    state.ghImportCfg = {
+      targetMode: defaultRepo ? "existing" : "new",
+      targetRepo: defaultRepo,
+      newRepoName: sanitizeRepoName(defaultName),
+      newRepoPriv: "private",
+      fileStrategy: "clean", // "clean" (delete old files from GitHub) or "keep" (keep & merge)
+      preserveKeys: true,    // Keep keystore/ and .github/ intact
+      bumpVersion: true,     // Auto +1 versionCode
+      stripWrapper: !!wrapperPrefix
+    };
+    state.ghImportModalOpen = true;
+    render();
+  }
+
   window.handleImportFiles = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (!files.length) return;
     if (!state.githubToken) return showToast("Please connect GitHub first!", "error");
-    const rawName = prompt("New Repository name for imported files:", "imported-app");
-    if (!rawName) return;
-    const repoName = sanitizeRepoName(rawName);
-    try {
-      showToast(`Creating repository "${repoName}"...`, "info");
-      const r = await ghFetch("/user/repos", { method: "POST", body: JSON.stringify({ name: repoName, private: true, auto_init: true }) });
-      const br = r.default_branch || "main";
-      await new Promise((res) => setTimeout(res, 800));
-      let uploaded = 0;
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const relPath = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
-        if (!relPath || relPath.startsWith(".git/")) continue;
-        showToast(`Uploading (${i + 1}/${files.length}): ${relPath}`, "info");
-        await ghPutFileSafe(r.full_name, relPath, arrayBufferToBase64(await f.arrayBuffer()), `Import ${relPath}`, br, true);
-        uploaded++;
-      }
-      state.ghImportMenuOpen = false; state.selectedGhRepo = r.full_name; state._loadedIdeRepo = r.full_name;
-      state.ghBranch = br; state.ghOpenTabs = []; state.ghIdeActivePath = "";
-      persistGhSession();
-      await loadGithubRepos();
-      showToast(`Imported ${uploaded} file(s)!`, "success");
-      await window.openGhVsCodeIde(r.full_name, br);
-    } catch (err) { showToast("Import failed: " + err.message, "error"); }
+    showToast("Reading selected files...", "info");
+    const entries = [];
+    let folderBaseName = "imported-app";
+    for (const f of files) {
+      const rel = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
+      if (f.webkitRelativePath) folderBaseName = f.webkitRelativePath.split("/")[0] || folderBaseName;
+      if (!rel || rel.startsWith(".git/")) continue;
+      entries.push({ path: rel.replace(/^\/+/, ""), b64: arrayBufferToBase64(await f.arrayBuffer()) });
+    }
+    if (!entries.length) return showToast("No valid files found!", "error");
+    openSmartImportModal(folderBaseName, entries);
   };
 
   window.handleImportZip = async (e) => {
@@ -1111,29 +1198,195 @@ export function renderProGithubBuild(ctx) {
     e.target.value = "";
     if (!file) return;
     if (!state.githubToken) return showToast("Please connect GitHub first!", "error");
-    const rawName = prompt("New Repository name for ZIP:", file.name.replace(/\.zip$/i, ""));
-    if (!rawName) return;
-    const repoName = sanitizeRepoName(rawName);
     try {
       showToast("Reading ZIP archive...", "info");
       const JSZip = await ensureJSZip();
       const zip = await JSZip.loadAsync(file);
-      const r = await ghFetch("/user/repos", { method: "POST", body: JSON.stringify({ name: repoName, private: true, auto_init: true }) });
-      const br = r.default_branch || "main";
-      await new Promise((res) => setTimeout(res, 800));
-      const entries = Object.values(zip.files).filter((z) => !z.dir && !z.name.startsWith("__MACOSX") && !z.name.startsWith(".git/"));
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        showToast(`Uploading (${i + 1}/${entries.length}): ${entry.name}`, "info");
-        await ghPutFileSafe(r.full_name, entry.name, await entry.async("base64"), `Import ${entry.name}`, br, true);
+      const rawEntries = Object.values(zip.files).filter((z) => !z.dir && !z.name.startsWith("__MACOSX") && !z.name.startsWith(".git/"));
+      if (!rawEntries.length) return showToast("ZIP archive is empty!", "error");
+      const entries = [];
+      for (const entry of rawEntries) {
+        entries.push({ path: entry.name.replace(/^\/+/, ""), b64: await entry.async("base64") });
       }
-      state.ghImportMenuOpen = false; state.selectedGhRepo = r.full_name; state._loadedIdeRepo = r.full_name;
-      state.ghBranch = br; state.ghOpenTabs = []; state.ghIdeActivePath = "";
+      openSmartImportModal(file.name.replace(/\.zip$/i, ""), entries);
+    } catch (err) {
+      showToast("ZIP read failed: " + err.message, "error");
+    }
+  };
+
+  window.confirmSmartImportDeploy = async () => {
+    const pending = state.ghPendingImport;
+    const cfg = state.ghImportCfg;
+    if (!pending || !cfg || !state.githubToken) return;
+
+    let repoFull = "";
+    let branch = "main";
+    let isNewRepo = cfg.targetMode === "new";
+
+    try {
+      if (isNewRepo) {
+        const repoName = sanitizeRepoName(cfg.newRepoName || pending.defaultName);
+        showToast(`Creating repository "${repoName}"...`, "info");
+        const r = await ghFetch("/user/repos", { method: "POST", body: JSON.stringify({ name: repoName, private: cfg.newRepoPriv === "private", auto_init: true }) });
+        repoFull = r.full_name;
+        branch = r.default_branch || "main";
+        await new Promise((res) => setTimeout(res, 900));
+      } else {
+        repoFull = cfg.targetRepo;
+        if (!repoFull) return showToast("Please select a repository!", "error");
+        const repoInfo = await ghFetch(`/repos/${repoFull}`);
+        branch = repoInfo.default_branch || "main";
+      }
+
+      // Prepare normalized file entries
+      const filesMap = {};
+      const prefixToStrip = cfg.stripWrapper && pending.wrapperPrefix ? pending.wrapperPrefix : "";
+      for (const item of pending.entries) {
+        let dest = item.path;
+        if (prefixToStrip && dest.startsWith(prefixToStrip)) {
+          dest = dest.slice(prefixToStrip.length);
+        }
+        dest = dest.replace(/^\/+/, "");
+        if (!dest || dest.startsWith(".git/")) continue;
+        filesMap[dest] = { content: item.b64, encoding: "base64" };
+      }
+
+      // Check existing commit/tree on GitHub
+      let parentCommitSha = null;
+      let parentTreeSha = null;
+      let existingTreeItems = [];
+      try {
+        const refData = await ghFetch(`/repos/${repoFull}/git/ref/heads/${encodeURIComponent(branch)}`);
+        parentCommitSha = refData.object.sha;
+        const commitData = await ghFetch(`/repos/${repoFull}/git/commits/${parentCommitSha}`);
+        parentTreeSha = commitData.tree.sha;
+        const treeRes = await ghFetch(`/repos/${repoFull}/git/trees/${parentTreeSha}?recursive=1`);
+        existingTreeItems = Array.isArray(treeRes.tree) ? treeRes.tree : [];
+      } catch {
+        // Empty repo without commits — initialize with a README first
+        await ghPutFileSafe(repoFull, "README.md", `# ${repoFull.split("/")[1]}\nManaged by Wevlo Studio`, "Initial commit", branch);
+        const refData = await ghFetch(`/repos/${repoFull}/git/ref/heads/${encodeURIComponent(branch)}`);
+        parentCommitSha = refData.object.sha;
+        const commitData = await ghFetch(`/repos/${repoFull}/git/commits/${parentCommitSha}`);
+        parentTreeSha = commitData.tree.sha;
+      }
+
+      // Version Code Auto-Increment & version.json sync
+      if (cfg.bumpVersion) {
+        let oldVer = { versionCode: 0, versionName: "1.0.0" };
+        try {
+          const oldVj = await ghFetch(`/repos/${repoFull}/contents/version.json?ref=${encodeURIComponent(branch)}`);
+          oldVer = JSON.parse(fromBase64Utf8(oldVj.content || ""));
+        } catch {}
+        const nextCode = Math.max(1, (parseInt(oldVer.versionCode, 10) || 0) + 1);
+        let nextName = oldVer.versionName || "1.0.0";
+        if (oldVer.versionCode >= 1) {
+          const vp = nextName.split(".");
+          if (vp.length >= 3 && /^\d+$/.test(vp[2])) {
+            vp[2] = String(parseInt(vp[2], 10) + 1);
+            nextName = vp.join(".");
+          }
+        }
+        const nextVjObj = {
+          ...oldVer,
+          versionCode: nextCode,
+          versionName: nextName,
+          apkUrl: `https://github.com/${repoFull}/releases/latest/download/app-release.apk`
+        };
+        filesMap["version.json"] = { content: toBase64Utf8(JSON.stringify(nextVjObj, null, 2)), encoding: "base64" };
+      }
+
+      // Ensure workflow exists if neither ZIP nor preserved tree has one
+      const zipHasWorkflow = Object.keys(filesMap).some((p) => p.startsWith(".github/workflows/"));
+      const oldHasWorkflow = existingTreeItems.some((i) => i.type === "blob" && i.path.startsWith(".github/workflows/"));
+      if (!zipHasWorkflow && (isNewRepo || cfg.fileStrategy === "clean" && !cfg.preserveKeys || !oldHasWorkflow)) {
+        const paths = Object.keys(filesMap);
+        const fw = paths.includes("pubspec.yaml") ? "flutter" : paths.includes("buildozer.spec") ? "python" : paths.includes("capacitor.config.json") ? "capacitor" : paths.some((p) => p.endsWith(".kt")) ? "kotlin" : "java";
+        filesMap[".github/workflows/wevlo-build.yml"] = {
+          content: toBase64Utf8(generateWorkflowYaml(branch, "assembleDebug", "1.0.0", false, fw, "com.wevlo.app")),
+          encoding: "base64"
+        };
+      }
+
+      // Upload all blobs in parallel chunks of 5
+      const fileEntries = Object.entries(filesMap);
+      const treeEntries = [];
+      const uploadedPaths = new Set();
+
+      for (let i = 0; i < fileEntries.length; i += 5) {
+        const chunk = fileEntries.slice(i, i + 5);
+        showToast(`Deploying files (${Math.min(i + chunk.length, fileEntries.length)}/${fileEntries.length})...`, "info");
+        const results = await Promise.all(
+          chunk.map(async ([path, obj]) => {
+            const b = await ghFetch(`/repos/${repoFull}/git/blobs`, {
+              method: "POST",
+              body: JSON.stringify({ content: obj.content, encoding: obj.encoding })
+            });
+            return { path, sha: b.sha };
+          })
+        );
+        for (const r of results) {
+          if (r.sha) {
+            treeEntries.push({ path: r.path, mode: "100644", type: "blob", sha: r.sha });
+            uploadedPaths.add(r.path);
+          }
+        }
+      }
+
+      // Handle Clean Wipe vs Keep Old Files
+      let baseTreeSha = parentTreeSha;
+      if (!isNewRepo && cfg.fileStrategy === "clean") {
+        baseTreeSha = undefined; // Atomically wipes all old files not included in treeEntries
+        if (cfg.preserveKeys) {
+          for (const item of existingTreeItems) {
+            if (
+              item.type === "blob" &&
+              !uploadedPaths.has(item.path) &&
+              (item.path.startsWith("keystore/") || item.path.startsWith(".github/"))
+            ) {
+              treeEntries.push({ path: item.path, mode: item.mode || "100644", type: "blob", sha: item.sha });
+            }
+          }
+        }
+      }
+
+      const newTree = await ghFetch(`/repos/${repoFull}/git/trees`, {
+        method: "POST",
+        body: JSON.stringify({ ...(baseTreeSha ? { base_tree: baseTreeSha } : {}), tree: treeEntries })
+      });
+
+      const commitMsg = isNewRepo
+        ? "🚀 Import project into new repository"
+        : cfg.fileStrategy === "clean"
+        ? "🧹 Clean overwrite from ZIP (Keystore preserved)"
+        : "⚡ Update repository files from ZIP";
+
+      const newCommit = await ghFetch(`/repos/${repoFull}/git/commits`, {
+        method: "POST",
+        body: JSON.stringify({ message: commitMsg, tree: newTree.sha, parents: [parentCommitSha] })
+      });
+
+      await ghFetch(`/repos/${repoFull}/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ sha: newCommit.sha })
+      });
+
+      state.ghImportModalOpen = false;
+      state.ghPendingImport = null;
+      state.selectedGhRepo = repoFull;
+      state._loadedIdeRepo = repoFull;
+      state.ghBranch = branch;
+      state.ghOpenTabs = [];
+      state.ghIdeActivePath = "";
+      state.ghDrafts = {};
+      state.ghDirtyMap = {};
       persistGhSession();
       await loadGithubRepos();
-      showToast(`ZIP imported (${entries.length} files)!`, "success");
-      await window.openGhVsCodeIde(r.full_name, br);
-    } catch (err) { showToast("ZIP import failed: " + err.message, "error"); }
+      showToast(`✓ Deployed ${fileEntries.length} file(s) to ${repoFull}!`, "success");
+      await window.openGhVsCodeIde(repoFull, branch);
+    } catch (err) {
+      showToast("Deploy failed: " + err.message, "error");
+    }
   };
 
   window.generateRandomKeyPass = () => {
@@ -1319,15 +1572,87 @@ export function renderProGithubBuild(ctx) {
     } else { await window.saveGhIdeFile(); }
   };
 
-// === END: ide-editors.js — PART 3 OF 4 ===
-// === START: ide-editors.js — PART 4 OF 4 (paste directly below PART 3) ===
-
   window.showAndroidHints = showAndroidHints;
   window.exitGhIdeView = () => {
     flushActiveCmDraft();
     state.ghIdeOpen = false;
     render();
   };
+
+  // Helper to render Smart Import Strategy Modal (shared between Repo List and IDE view)
+  function renderSmartImportModalHtml() {
+    if (!state.ghImportModalOpen || !state.ghPendingImport || !state.ghImportCfg) return "";
+    const ic = state.ghImportCfg;
+    const pending = state.ghPendingImport;
+    const allRepos = state.githubRepos || [];
+    return `
+      <div class="fixed inset-0 z-[65] bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="surface-card w-full max-w-md max-h-[92vh] overflow-y-auto rounded-[28px] p-6 space-y-4 shadow-2xl animate-slide-up text-xs">
+          <div class="flex justify-between items-center">
+            <h3 class="text-base font-extrabold flex items-center gap-2"><i data-lucide="archive" class="w-5 h-5 text-violet-600"></i> Smart ZIP / Files Deploy</h3>
+            <button onclick="state.ghImportModalOpen=false; state.ghPendingImport=null; render()" class="p-1.5 rounded-full hover:bg-violet-500/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <p class="text-[11px] text-muted">মোট <b>${pending.entries.length}</b>টি ফাইল পাওয়া গেছে। কোথায় এবং কীভাবে আপলোড করতে চান তা বেছে নিন:</p>
+
+          <!-- Target Repository Choice -->
+          <div class="space-y-2">
+            <label class="font-bold text-muted">১. কোন Repository-তে আপলোড করবেন?</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" ${allRepos.length ? "" : "disabled"} onclick="state.ghImportCfg.targetMode='existing'; render()" class="p-2.5 rounded-xl border font-bold ${ic.targetMode === "existing" ? "border-violet-600 bg-violet-500/10 text-violet-700" : "border-soft text-muted"}">● Existing Repo (Same App)</button>
+              <button type="button" onclick="state.ghImportCfg.targetMode='new'; render()" class="p-2.5 rounded-xl border font-bold ${ic.targetMode === "new" ? "border-violet-600 bg-violet-500/10 text-violet-700" : "border-soft text-muted"}">+ Create New Repo</button>
+            </div>
+            ${
+              ic.targetMode === "existing"
+                ? `<select onchange="state.ghImportCfg.targetRepo=this.value" class="w-full border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-bold">${allRepos.map((r) => `<option value="${escapeAttr(r.full_name)}" ${ic.targetRepo === r.full_name ? "selected" : ""}>${escapeAttr(r.full_name)} (${escapeAttr(r.default_branch || "main")})</option>`).join("")}</select>`
+                : `<div class="space-y-2">
+                    <input value="${escapeAttr(ic.newRepoName)}" oninput="state.ghImportCfg.newRepoName=this.value" placeholder="New repository name" class="w-full border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-bold" />
+                    <div class="flex gap-2">
+                      <button type="button" onclick="state.ghImportCfg.newRepoPriv='private'; render()" class="flex-1 p-2 rounded-xl border font-bold ${ic.newRepoPriv === "private" ? "border-violet-600 bg-violet-500/10" : "border-soft"}">🔒 Private</button>
+                      <button type="button" onclick="state.ghImportCfg.newRepoPriv='public'; render()" class="flex-1 p-2 rounded-xl border font-bold ${ic.newRepoPriv === "public" ? "border-violet-600 bg-violet-500/10" : "border-soft"}">🌐 Public</button>
+                    </div>
+                  </div>`
+            }
+          </div>
+
+          <!-- Keep Old Files vs Delete Old Files from GitHub -->
+          ${ic.targetMode === "existing" ? `
+          <div class="space-y-2">
+            <label class="font-bold text-muted">২. GitHub-এ থাকা আগের ফাইলগুলো কি রাখবেন?</label>
+            <button type="button" onclick="state.ghImportCfg.fileStrategy='clean'; render()" class="w-full text-left p-3 rounded-2xl border transition ${ic.fileStrategy === "clean" ? "border-rose-500 bg-rose-500/10" : "border-soft"}">
+              <div class="flex items-center justify-between"><b class="text-rose-600">🧹 না, আগের ফাইল Delete করে নতুন ZIP দাও</b><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-600">Clean Push</span></div>
+              <p class="text-[11px] text-muted mt-0.5">GitHub-এর পুরোনো সব কোড ডিলিট হয়ে নতুন জিপের কোড ফ্রেশভাবে আপলোড হবে।</p>
+            </button>
+            <button type="button" onclick="state.ghImportCfg.fileStrategy='keep'; render()" class="w-full text-left p-3 rounded-2xl border transition ${ic.fileStrategy === "keep" ? "border-violet-600 bg-violet-500/10" : "border-soft"}">
+              <div class="flex items-center justify-between"><b class="text-violet-700">⚡ হ্যাঁ, আগের ফাইল রেখে শুধু Update করো</b><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-violet-500/15 text-violet-700">Merge</span></div>
+              <p class="text-[11px] text-muted mt-0.5">আগের সব ফাইল থাকবে, শুধু নতুন ZIP-এর ফাইলগুলো যুক্ত বা আপডেট হবে।</p>
+            </button>
+          </div>` : ""}
+
+          <!-- Safety Checkboxes -->
+          <div class="space-y-2 pt-1 border-t border-soft">
+            ${ic.targetMode === "existing" && ic.fileStrategy === "clean" ? `
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" ${ic.preserveKeys ? "checked" : ""} onchange="state.ghImportCfg.preserveKeys=this.checked" class="mt-0.5 accent-emerald-600" />
+              <span><b>Keystore ও Workflow সংরক্ষণ করুন</b> — ফোনে থাকা আগের অ্যাপ ডিলিট না করে সরাসরি আপডেট করার জন্য <code>keystore/</code> ও <code>.github/</code> রেখে দেওয়া হবে।</span>
+            </label>` : ""}
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" ${ic.bumpVersion ? "checked" : ""} onchange="state.ghImportCfg.bumpVersion=this.checked" class="mt-0.5 accent-violet-600" />
+              <span><b>Auto-Increment Version (+1)</b> — স্বয়ংক্রিয়ভাবে <code>versionCode</code> ১ বাড়িয়ে <code>version.json</code> আপডেট হবে।</span>
+            </label>
+            ${pending.wrapperPrefix ? `
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" ${ic.stripWrapper ? "checked" : ""} onchange="state.ghImportCfg.stripWrapper=this.checked" class="mt-0.5 accent-violet-600" />
+              <span>বাইরের অপ্রয়োজনীয় ফোল্ডার (<code>${escapeAttr(pending.wrapperPrefix)}</code>) বাদ দিয়ে মূল ফাইলগুলো পুশ করুন।</span>
+            </label>` : ""}
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="state.ghImportModalOpen=false; state.ghPendingImport=null; render()" class="px-4 py-2.5 rounded-full border border-soft font-bold">Cancel</button>
+            <button onclick="confirmSmartImportDeploy()" class="btn-purple px-5 py-2.5 rounded-full font-bold">🚀 Deploy to GitHub</button>
+          </div>
+        </div>
+      </div>`;
+  }
 
   // ======================================================
   // STEP 3: Full-Screen Multi-Language AIDE IDE
@@ -1344,6 +1669,7 @@ export function renderProGithubBuild(ctx) {
     const activeIsImg = isImageFile(activePath);
     const dirtyCount = getRepoDirtyPaths(state.selectedGhRepo).length;
     const appCfg = getRepoAppConfig(state.selectedGhRepo);
+    const hasSavedRepoKeystore = files.some((f) => f.path === "keystore/wevlo_release.jks");
 
     const issues = analyzeProjectIssues({
       treeFiles: files,
@@ -1363,7 +1689,7 @@ export function renderProGithubBuild(ctx) {
         : [["assembleDebug", "APK • Debug (installable)"], ["assembleRelease", "APK • Release"], ["bundleRelease", "AAB • Release (Play Store)"], ["assembleRelease + bundleRelease", "APK + AAB • Release"]];
     const curTaskDesc = (gradleTasks.find(([t]) => t === state.ghGradleTask) || gradleTasks[0])[1];
 
-    if (tab === "editor" && !activeIsImg && state.ghEditorView !== "visual" && !state.ghIdeFileLoading && !state.ghWizardOpen && !state.ghLibModalOpen) {
+    if (tab === "editor" && !activeIsImg && state.ghEditorView !== "visual" && !state.ghIdeFileLoading && !state.ghWizardOpen && !state.ghLibModalOpen && !state.ghImportModalOpen) {
       const errLines = issues.filter((i) => i.file === activePath && i.line).map((i) => i.line);
       requestAnimationFrame(() => {
         mountCodeMirror({
@@ -1434,6 +1760,7 @@ export function renderProGithubBuild(ctx) {
             <div class="flex items-center justify-between gap-2">
               <span class="font-extrabold text-base">Project Explorer</span>
               <div class="flex items-center gap-1.5">
+                <label class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1 hover:bg-emerald-600/40"><i data-lucide="archive" class="w-3.5 h-3.5"></i> ZIP<input type="file" accept=".zip" class="hidden" onchange="handleImportZip(event)" /></label>
                 <label class="px-2.5 py-1.5 rounded-xl bg-violet-600/25 border border-violet-500/40 text-violet-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1 hover:bg-violet-600/40"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload<input type="file" multiple class="hidden" onchange="uploadFilesToCurrentRepo(event, '')" /></label>
                 <button onclick="openGhNewFileModal('')" title="New File" class="p-1.5 rounded-lg hover:bg-white/10"><i data-lucide="file-plus" class="w-4 h-4"></i></button>
                 <button onclick="refreshGhTree()" title="Refresh Files" class="p-1.5 rounded-lg hover:bg-white/10"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
@@ -1454,7 +1781,7 @@ export function renderProGithubBuild(ctx) {
                 <p class="text-sm font-bold text-slate-200">No files found in "${escapeAttr(state.ghBranch)}"</p>
                 <p class="text-xs text-slate-400">${escapeAttr(state.ghTreeError || "This repository is empty.")}</p>
                 <div class="flex flex-wrap justify-center gap-2">
-                  <label class="btn-purple px-4 py-2 rounded-full text-xs font-bold cursor-pointer">↑ Upload Files<input type="file" multiple class="hidden" onchange="uploadFilesToCurrentRepo(event, '')" /></label>
+                  <label class="btn-purple px-4 py-2 rounded-full text-xs font-bold cursor-pointer">↑ Import ZIP<input type="file" accept=".zip" class="hidden" onchange="handleImportZip(event)" /></label>
                   <button onclick="openGhNewFileModal('')" class="px-4 py-2 rounded-full bg-[#242047] text-xs font-bold">+ Create File</button>
                   <button onclick="setupMissingFilesForLang('${activeFw}')" class="px-4 py-2 rounded-full bg-emerald-600/30 text-emerald-200 text-xs font-bold">⚡ Add ${fwInfo.name} Starter</button>
                 </div>
@@ -1490,7 +1817,7 @@ export function renderProGithubBuild(ctx) {
           ${tab === "build" ? `<div class="flex-1 overflow-y-auto p-4 space-y-4">
             <div class="bg-[#191632] border border-[#2c2754] rounded-2xl p-4 space-y-3 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <div><p class="font-extrabold text-sm text-purple-200">📱 App Identity &amp; Version</p><p class="text-[10px] text-slate-400">Unique Package Name prevents overwriting your other apps</p></div>
+                <div><p class="font-extrabold text-sm text-purple-200">📱 App Identity &amp; Version</p><p class="text-[10px] text-slate-400">Same Package Name + Higher Version Code = In-place Update</p></div>
                 <button onclick="loadRepoAppConfig(false)" class="px-2.5 py-1.5 rounded-xl bg-[#242047] text-sky-300 font-bold shrink-0">🔄 Load</button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1499,17 +1826,38 @@ export function renderProGithubBuild(ctx) {
                 <div><label class="text-[11px] font-bold text-slate-300">Version Name</label><input value="${escapeAttr(appCfg.versionName)}" oninput="updateRepoAppConfigField('versionName', this.value)" placeholder="1.0.0" class="w-full mt-1 bg-[#121024] border border-[#342f61] rounded-xl px-3 py-2 text-white font-mono" /></div>
                 <div><label class="text-[11px] font-bold text-slate-300">Version Code</label><input type="number" min="1" value="${escapeAttr(appCfg.versionCode)}" oninput="updateRepoAppConfigField('versionCode', this.value)" placeholder="1" class="w-full mt-1 bg-[#121024] border border-[#342f61] rounded-xl px-3 py-2 text-white font-mono" /></div>
               </div>
-              <button onclick="applyRepoAppConfig()" class="w-full py-2.5 rounded-xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-bold hover:bg-emerald-600/40">✅ Apply &amp; Push Config to GitHub</button>
+              <button onclick="applyRepoAppConfig(false)" class="w-full py-2.5 rounded-xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-bold hover:bg-emerald-600/40">✅ Apply &amp; Push Config to GitHub</button>
             </div>
+
+            <!-- KEYSTORE BACKUP, DOWNLOAD & IMPORT CARD -->
+            <div class="bg-[#191632] border border-emerald-500/40 rounded-2xl p-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-extrabold text-sm text-emerald-300">🔐 Permanent App Keystore (.jks)</p>
+                  <p class="text-[10px] text-slate-400">এই Keystore GitHub-এ সেভ থাকলে আগের অ্যাপ ডিলিট না করেই আপডেট দেওয়া যাবে।</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${hasSavedRepoKeystore ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${hasSavedRepoKeystore ? "✓ SAVED ON GITHUB" : "AUTO ON BUILD"}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button onclick="downloadRepoKeystoreFile()" class="py-2.5 px-3 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 font-bold hover:bg-emerald-600/35">📥 Download Keystore (.jks)</button>
+                <label class="py-2.5 px-3 rounded-xl bg-[#242047] border border-[#3a3469] text-purple-200 font-bold text-center cursor-pointer hover:bg-[#2e2959]">📤 Import Old Keystore (.jks)<input type="file" accept=".jks,.keystore" class="hidden" onchange="importRepoKeystoreFile(event)" /></label>
+              </div>
+            </div>
+
             <div><label class="text-xs font-bold text-slate-300">Project Language / Framework</label><select onchange="state.ghManualFw=this.value; render()" class="w-full mt-1.5 bg-[#1b1836] border border-[#2f2a57] rounded-2xl px-4 py-3 text-sm font-bold">${APP_FRAMEWORKS.map((fw) => `<option value="${fw.id}" ${activeFw === fw.id ? "selected" : ""}>${fw.badge} — ${fw.desc}</option>`).join("")}</select></div>
             ${issues.length ? `<button onclick="setupMissingFilesForLang('${activeFw}')" class="w-full py-2.5 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold">⚡ Auto-Setup Missing ${fwInfo.name} Files (${issues.length})</button>` : ""}
             <div class="grid grid-cols-3 gap-2"><button onclick="startPersistentIdeBuild()" class="btn-purple py-2.5 rounded-2xl text-xs font-bold">▶ Run</button><button onclick="startPersistentIdeBuild()" class="bg-[#231f42] border border-[#322d5c] py-2.5 rounded-2xl text-xs font-bold">🔨 Build</button><button onclick="state.activeBuild=null; localStorage.removeItem('wevlo_active_build'); render()" class="bg-[#231f42] border border-[#322d5c] py-2.5 rounded-2xl text-xs font-bold">🗑 Clean</button></div>
             <div><label class="text-xs font-bold text-slate-300">Build Task</label><button onclick="state.ghTaskPickerOpen=true; render()" class="w-full mt-1.5 bg-[#1b1836] border border-[#2f2a57] rounded-2xl px-4 py-3 text-sm font-semibold flex items-center justify-between"><span>🔨 ${escapeAttr(state.ghGradleTask)}</span><i data-lucide="chevron-down" class="w-4 h-4"></i></button><p class="text-[11px] text-slate-400 mt-1.5">${curTaskDesc}</p></div>
+
+            <label class="flex items-center justify-between p-3.5 rounded-2xl bg-[#191632] border border-[#2c2754] text-xs cursor-pointer">
+              <div><b>Auto-increment Version Code (+1) on Build</b><p class="text-[10px] text-slate-400">Ensures Android treats new APK as an update over old app</p></div>
+              <input type="checkbox" ${state.ghAutoBumpVersion ? "checked" : ""} onchange="state.ghAutoBumpVersion=this.checked" class="accent-emerald-500 w-4 h-4" />
+            </label>
             <label class="flex items-center justify-between p-3.5 rounded-2xl bg-[#191632] border border-[#2c2754] text-xs cursor-pointer">
               <div><b>Overwrite wevlo-build.yml with Wevlo default on build</b><p class="text-[10px] text-slate-400">Keep OFF to preserve your custom .yml edits</p></div>
               <input type="checkbox" ${state.ghAutoSyncYaml ? "checked" : ""} onchange="state.ghAutoSyncYaml=this.checked" class="accent-purple-600 w-4 h-4" />
             </label>
-            <button onclick="resetRepairWorkflowYaml()" class="w-full py-2.5 rounded-2xl bg-[#231f42] border border-[#322d5c] text-purple-200 text-xs font-bold">🔧 Reset / Repair wevlo-build.yml</button>
+            <button onclick="resetRepairWorkflowYaml()" class="w-full py-2.5 rounded-2xl bg-[#231f42] border border-[#322d5c] text-purple-200 text-xs font-bold">🔧 Update / Repair wevlo-build.yml (Enable Fixed Keystore &amp; Auto-Updater)</button>
             <button onclick="startPersistentIdeBuild()" class="w-full btn-purple py-3.5 rounded-2xl text-sm font-extrabold">🚀 Start ${fwInfo.badge} Build ${dirtyCount ? `(Push ${dirtyCount} Edited File${dirtyCount > 1 ? "s" : ""})` : ""}</button>
             <button onclick="enableCloudReleaseSigning()" class="w-full py-3 rounded-2xl border border-purple-500/40 bg-purple-900/20 text-purple-200 text-xs font-bold">${localStorage.getItem("wevlo_cloud_signed_" + state.selectedGhRepo) ? "✓ Cloud Keystore Signing Active" : "🔐 Setup Play Store Cloud Signing"}</button>
           </div>` : ""}
@@ -1548,6 +1896,7 @@ export function renderProGithubBuild(ctx) {
           ${[["files", "folder", "Files"], ["editor", "code-2", "Editor"], ["build", "rocket", "Build"], ["output", "terminal", "Output"]].map(([id, ic, lbl]) => `<button onclick="switchGhIdeTab('${id}')" class="relative py-2.5 flex flex-col items-center gap-1 ${tab === id ? "text-purple-400 border-t-2 border-purple-500" : "text-slate-400"}"><i data-lucide="${ic}" class="w-4 h-4"></i>${id === "editor" ? `<span id="editorTabDot" class="${dirtyCount > 0 || state.ghIdeDirty ? "" : "hidden"} absolute top-2 right-[34%] w-2 h-2 rounded-full bg-amber-400"></span>` : ""}<span>${lbl}</span></button>`).join("")}
         </div>
 
+        ${renderSmartImportModalHtml()}
         ${state.ghWizardOpen ? `<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3"><div class="bg-[#1b1833] border border-[#342f61] w-full max-w-md rounded-[26px] p-5 space-y-3.5 animate-slide-up text-xs"><div class="flex justify-between items-center"><h3 class="font-extrabold text-base">⚡ New Activity Wizard</h3><button onclick="state.ghWizardOpen=false; render()" class="p-1.5 rounded-full bg-[#2a254d]"><i data-lucide="x" class="w-4 h-4"></i></button></div><div><label class="font-bold">Activity Name</label><input id="wizActName" placeholder="ProfileActivity" class="w-full mt-1 bg-[#121024] border border-[#3b3569] rounded-xl px-3.5 py-2.5 text-white" /></div><div><label class="font-bold">Package Name</label><input id="wizPkgName" value="${escapeAttr(appCfg.packageName || "com.wevlo.app")}" class="w-full mt-1 bg-[#121024] border border-[#3b3569] rounded-xl px-3.5 py-2.5 text-white" /></div><button onclick="confirmCreateActivityWizard()" class="w-full btn-purple py-3 rounded-full font-bold text-sm">Create Activity + XML</button></div></div>` : ""}
         ${state.ghLibModalOpen ? `<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3"><div class="bg-[#1b1833] border border-[#342f61] w-full max-w-md max-h-[85vh] overflow-y-auto rounded-[26px] p-5 space-y-3 animate-slide-up text-xs"><div class="flex justify-between items-center"><h3 class="font-extrabold text-base">📦 Gradle Library Manager</h3><button onclick="state.ghLibModalOpen=false; render()" class="p-1.5 rounded-full bg-[#2a254d]"><i data-lucide="x" class="w-4 h-4"></i></button></div>${ANDROID_LIBRARIES.map((lib) => { const coord = lib.impl.split("\n")[0].match(/['"]([^'"]+)['"]/)?.[1] || lib.impl.split("\n")[0]; const added = (state.ghGradleFileText || "").includes(coord); return `<div class="p-3 rounded-2xl bg-[#121024] border border-[#2c2754] flex items-center justify-between gap-2"><div><p class="font-bold text-white">${lib.name}</p><p class="text-[11px] text-slate-400">${lib.desc}</p></div><button onclick="addGradleLibrary('${lib.id}')" class="px-3 py-1.5 rounded-full font-bold shrink-0 ${added ? "bg-emerald-500/20 text-emerald-300" : "btn-purple"}">${added ? "✓ Added" : "+ Add"}</button></div>`; }).join("")}</div></div>` : ""}
         ${state.ghItemMenu ? `<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3"><div class="bg-[#1b1833] border border-[#342f61] w-full max-w-sm rounded-[26px] p-5 space-y-2.5 animate-slide-up text-xs font-bold"><div class="flex justify-between items-center pb-1"><span class="truncate text-purple-300">${escapeAttr(state.ghItemMenu.path)}</span><button onclick="state.ghItemMenu=null; render()" class="p-1 rounded-full bg-[#2a254d]"><i data-lucide="x" class="w-4 h-4"></i></button></div>${state.ghItemMenu.type === "folder" ? `<button data-path="${escapeAttr(state.ghItemMenu.path)}" onclick="openGhNewFileModal(this.dataset.path + '/')" class="w-full text-left p-3 rounded-2xl bg-[#242047]">+ New file in this folder</button><label class="block w-full text-left p-3 rounded-2xl bg-[#242047] cursor-pointer">↑ Upload files into this folder<input type="file" multiple class="hidden" data-prefix="${escapeAttr(state.ghItemMenu.path)}" onchange="uploadFilesToCurrentRepo(event, this.dataset.prefix)" /></label>` : `<button data-path="${escapeAttr(state.ghItemMenu.path)}" onclick="state.ghItemMenu=null; openGhIdeFile(this.dataset.path)" class="w-full text-left p-3 rounded-2xl bg-[#242047]">Open in Editor</button><button data-path="${escapeAttr(state.ghItemMenu.path)}" onclick="deleteGhRepoFile(this.dataset.path)" class="w-full text-left p-3 rounded-2xl bg-rose-500/20 text-rose-300">Delete from GitHub</button>`}<button data-path="${escapeAttr(state.ghItemMenu.path)}" onclick="navigator.clipboard?.writeText(this.dataset.path); state.ghItemMenu=null; render(); showToast('Copied!','success')" class="w-full text-left p-3 rounded-2xl bg-[#242047]">Copy path</button></div></div>` : ""}
@@ -1557,7 +1906,7 @@ export function renderProGithubBuild(ctx) {
   }
 
   // ======================================================
-  // STEP 1 & 2: Clickable Repository List + File Upload + New App Creator
+  // STEP 1 & 2: Clickable Repository List + Smart Import + New App Creator
   // ======================================================
   const repos = (state.githubRepos || []).filter((r) => r.full_name.toLowerCase().includes((state.repoFilter || "").toLowerCase()));
   const selectedLang = state.newRepoLang || "java";
@@ -1607,9 +1956,9 @@ export function renderProGithubBuild(ctx) {
             <button onclick="state.ghImportMenuOpen=!state.ghImportMenuOpen; render()" class="border border-soft px-3.5 py-2 rounded-full font-bold hover:bg-violet-500/5">↑ Upload / Import</button>
             ${state.ghImportMenuOpen ? `<div class="absolute right-0 top-11 z-40 w-72 surface-card rounded-2xl shadow-2xl p-2.5 space-y-1">
               ${state.selectedGhRepo ? `<label class="flex items-center gap-3 p-3 rounded-xl bg-violet-500/10 hover:bg-violet-500/15 cursor-pointer"><i data-lucide="upload-cloud" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold text-violet-700">Upload to ${escapeAttr(state.selectedGhRepo.split("/")[1])}</p><p class="text-[11px] text-muted">Add files to selected repo</p></div><input type="file" multiple class="hidden" onchange="uploadFilesToCurrentRepo(event, '')" /></label>` : ""}
-              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="file-plus" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">New Repo from Files</p><p class="text-[11px] text-muted">Pick one or more files</p></div><input type="file" multiple class="hidden" onchange="handleImportFiles(event)" /></label>
-              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="archive" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">New Repo from ZIP</p><p class="text-[11px] text-muted">Extracts ZIP into a new repo</p></div><input type="file" accept=".zip" class="hidden" onchange="handleImportZip(event)" /></label>
-              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="folder-plus" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">New Repo from Folder</p><p class="text-[11px] text-muted">Upload an entire project folder</p></div><input type="file" webkitdirectory multiple class="hidden" onchange="handleImportFiles(event)" /></label>
+              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="archive" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">Import ZIP (Update or Clean Push)</p><p class="text-[11px] text-muted">Choose existing or new repo + keep/delete old files</p></div><input type="file" accept=".zip" class="hidden" onchange="handleImportZip(event)" /></label>
+              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="file-plus" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">Import Files (Update or Clean)</p><p class="text-[11px] text-muted">Pick files into existing or new repo</p></div><input type="file" multiple class="hidden" onchange="handleImportFiles(event)" /></label>
+              <label class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-500/10 cursor-pointer"><i data-lucide="folder-plus" class="w-5 h-5 text-violet-600 shrink-0"></i><div><p class="font-bold">Import Folder (Update or Clean)</p><p class="text-[11px] text-muted">Upload an entire project folder</p></div><input type="file" webkitdirectory multiple class="hidden" onchange="handleImportFiles(event)" /></label>
             </div>` : ""}
           </div>
         </div>
@@ -1623,6 +1972,8 @@ export function renderProGithubBuild(ctx) {
           <button onclick="state.ghKeystoreModalOpen=true; render()" class="text-violet-600 font-bold px-2 py-1">🔒 Create signing keystore</button>
         </div>
       </div>
+
+      ${renderSmartImportModalHtml()}
 
       ${state.ghNewProjModalOpen ? `<div class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
         <div class="surface-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] p-6 space-y-3.5 shadow-2xl animate-slide-up text-xs">
@@ -1648,6 +1999,4 @@ export function renderProGithubBuild(ctx) {
       ${state.ghKeystoreModalOpen ? `<div class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3"><div class="surface-card w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] p-6 space-y-3 shadow-2xl animate-slide-up text-xs"><div class="flex justify-between items-center"><h3 class="text-lg font-extrabold flex items-center gap-2"><i data-lucide="lock" class="w-5 h-5 text-violet-600"></i> Create signing keystore</h3><button onclick="state.ghKeystoreModalOpen=false; render()" class="p-1.5 rounded-full hover:bg-violet-500/10"><i data-lucide="x" class="w-4 h-4"></i></button></div><p class="text-muted">A keystore signs your release APK / AAB. Created safely in your browser.</p><div><label class="font-bold">Name or app</label><input id="ksName" placeholder="My Android App" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /></div><div><label class="font-bold">Organization</label><input id="ksOrg" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /></div><div class="grid grid-cols-2 gap-2.5"><div><label class="font-bold">Country</label><input id="ksCountry" value="US" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /></div><div><label class="font-bold">Valid (years)</label><input id="ksYears" value="25" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /></div></div><div><label class="font-bold">Key alias</label><input id="ksAlias" value="key0" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /></div><div><label class="font-bold">Password</label><div class="flex gap-1.5 mt-1"><input id="ksPassInput" type="password" placeholder="Min 6 chars" class="flex-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent" /><button type="button" onclick="const i=document.getElementById('ksPassInput'); i.type=i.type==='password'?'text':'password'" class="px-3 border border-soft rounded-xl">👁</button><button type="button" onclick="generateRandomKeyPass()" class="px-3 border border-soft rounded-xl">↻</button></div></div><div class="flex justify-end gap-2 pt-2"><button onclick="state.ghKeystoreModalOpen=false; render()" class="px-5 py-2.5 rounded-full border border-soft font-bold">Cancel</button><button onclick="confirmCreateKeystore()" class="btn-purple px-5 py-2.5 rounded-full font-bold">🛡 Create keystore</button></div></div></div>` : ""}
     </div>`;
 }
-// === END: ide-editors.js — PART 4 OF 4 ===
-
-
+// === END: ide-editors.js — SECOND HALF (PART 4 OF 5) ===
