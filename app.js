@@ -1,4 +1,4 @@
-// === START: app.js — PART 1 OF 4 ===
+// === START OF FILE: app.js (Complete Production Version) ===
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -13,6 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { renderExtraPages } from "./pages-extra.js";
 import { renderProCodeEditor, renderProGithubBuild } from "./ide-editors.js";
+import { generateWorkflowYaml } from "./gradle-analyzer.js";
 
 // ======================================================
 // 1. Firebase Auth Config
@@ -72,6 +73,7 @@ const state = {
     fullscreen: false,
     jsEnabled: true,
     domStorage: true,
+    autoBump: true,
     permCamera: false,
     permLocation: false
   },
@@ -82,6 +84,7 @@ const state = {
     versionName: "1.0.0",
     versionCode: 1,
     fullscreen: false,
+    autoBump: true,
     pkgEdited: false
   }
 };
@@ -188,8 +191,6 @@ window.resumeGithubIde = async () => {
     await window.openGhVsCodeIde(state.selectedGhRepo, state.ghBranch || "main");
   }
 };
-// === END: app.js — PART 1 OF 4 ===
-// === START: app.js — PART 2 OF 4 (paste directly below PART 1) ===
 
 // ======================================================
 // 4. Auth + Popup-Free Email & GitHub Token Connect
@@ -532,8 +533,6 @@ window.confirmCreateProject = () => {
   window.closeNewProjectModal();
   window.navigate(state.modalType === "webview" ? "#/web2app" : "#/editor");
 };
-// === END: app.js — PART 2 OF 4 ===
-// === START: app.js — PART 3 OF 4 (paste directly below PART 2) ===
 
 // ======================================================
 // 6. GitHub REST API (No-Cache) & Web2App / HTML APK Pipeline
@@ -542,6 +541,15 @@ function toBase64(str) {
   let bin = "";
   new TextEncoder().encode(str || "").forEach((b) => (bin += String.fromCharCode(b)));
   return btoa(bin);
+}
+
+function fromBase64(b64) {
+  const clean = (b64 || "").replace(/\s/g, "");
+  if (!clean) return "";
+  const binStr = atob(clean);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
 async function ghFetch(path, options = {}) {
@@ -565,6 +573,28 @@ window.loadGithubRepos = async () => {
   try {
     state.githubRepos = await ghFetch("/user/repos?sort=updated&per_page=100");
   } catch {}
+};
+
+window.downloadPipelineKeystore = async (repoNameRaw) => {
+  if (!state.githubToken) return window.showToast("Please connect GitHub first!", "error");
+  const safeRepo = (repoNameRaw || "wevlo-app").trim().replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "-").replace(/^-+|-+$/g, "") || "wevlo-app";
+  try {
+    const owner = state.githubUser?.login || (await ghFetch("/user")).login;
+    const repoFull = `${owner}/${safeRepo}`;
+    window.showToast(`Fetching Keystore (.jks) from ${safeRepo}...`, "info");
+    const data = await ghFetch(`/repos/${repoFull}/contents/keystore/wevlo_release.jks`);
+    const cleanB64 = (data.content || "").replace(/\s/g, "");
+    const binStr = atob(cleanB64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+    a.download = `${safeRepo}-release-key.jks`;
+    a.click();
+    window.showToast("✓ Keystore (.jks) downloaded!", "success");
+  } catch {
+    window.showToast("No .jks found yet on GitHub. Build once first so GitHub saves it!", "error");
+  }
 };
 
 window.downloadPipelineApk = async (apiUrl, fileName, browserUrl) => {
@@ -657,10 +687,10 @@ async function resolvePipelineOutputs(repoFull, runId, runNumber) {
   return out;
 }
 
-async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = "1.0.0", versionCode = 1, fullscreen = false, javaSource, logElId }) {
+async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = "1.0.0", versionCode = 1, fullscreen = false, autoBump = true, onVersionBumped = null, javaSource, logElId }) {
   const logEl = document.getElementById(logElId);
   logEl.classList.remove("hidden");
-  logEl.innerHTML = `<div class="flex items-center gap-2 font-bold mb-2"><span class="spinner"></span><span>Building APK on GitHub Actions...</span></div><div id="${logElId}_l" class="space-y-1"></div>`;
+  logEl.innerHTML = `<div class="flex items-center gap-2 font-bold mb-2"><span class="spinner"></span><span>Building APK on GitHub Actions (Fixed Keystore)...</span></div><div id="${logElId}_l" class="space-y-1"></div>`;
   const logs = document.getElementById(`${logElId}_l`);
   if (!state.githubToken) return (logs.innerHTML = `<span class="text-rose-600 font-bold">Please connect GitHub first!</span>`);
 
@@ -668,8 +698,8 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
   if (!cleanPkg) {
     return (logs.innerHTML = `<span class="text-rose-600 font-bold">Invalid Package Name! Example: com.mycompany.myapp</span>`);
   }
-  const safeVerName = (versionName || "1.0.0").trim().replace(/[^a-zA-Z0-9._-]/g, "") || "1.0.0";
-  const safeVerCode = Math.max(1, parseInt(versionCode, 10) || 1);
+  let safeVerName = (versionName || "1.0.0").trim().replace(/[^a-zA-Z0-9._-]/g, "") || "1.0.0";
+  let safeVerCode = Math.max(1, parseInt(versionCode, 10) || 1);
   const safeRepo = (repoName || "wevlo-app").trim().replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "-").replace(/^-+|-+$/g, "") || "wevlo-app";
   const themeAttr = fullscreen ? "@android:style/Theme.DeviceDefault.Light.NoActionBar.Fullscreen" : "@android:style/Theme.DeviceDefault.Light.NoActionBar";
 
@@ -686,7 +716,25 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
       repoExists = true;
       const prevLatest = (await ghFetch(`/repos/${repoFull}/actions/runs?per_page=1`)).workflow_runs?.[0];
       if (prevLatest) prevRunId = prevLatest.id;
-      logs.innerHTML += `<div>• Updating existing repository <b>${escapeXml(repoFull)}</b>...</div>`;
+      logs.innerHTML += `<div>• Updating existing repository <b>${escapeXml(repoFull)}</b> (preserving Keystore)...</div>`;
+
+      // Auto-Bump VersionCode if repo already exists so installed app updates cleanly without uninstalling
+      if (autoBump) {
+        try {
+          const oldVjRes = await ghFetch(`/repos/${repoFull}/contents/version.json?ref=${encodeURIComponent(branch)}`);
+          const oldVj = JSON.parse(fromBase64(oldVjRes.content || ""));
+          const remoteCode = parseInt(oldVj.versionCode, 10) || 1;
+          if (remoteCode >= safeVerCode) {
+            safeVerCode = remoteCode + 1;
+            const vp = (oldVj.versionName || safeVerName).split(".");
+            if (vp.length >= 3 && /^\d+$/.test(vp[2])) {
+              vp[2] = String(parseInt(vp[2], 10) + 1);
+              safeVerName = vp.join(".");
+            }
+            if (onVersionBumped) onVersionBumped(safeVerName, safeVerCode);
+          }
+        } catch {}
+      }
     } catch {
       const r = await ghFetch("/user/repos", { method: "POST", body: JSON.stringify({ name: safeRepo, private: true, auto_init: true }) });
       branch = r.default_branch || "main";
@@ -695,24 +743,29 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
     }
 
     const pkgPath = cleanPkg.replace(/\./g, "/");
+    const versionJsonObj = {
+      versionCode: safeVerCode,
+      versionName: safeVerName,
+      appName: appName || safeRepo,
+      apkUrl: `https://github.com/${repoFull}/releases/latest/download/app-release.apk`
+    };
+
     const files = [
+      { path: "version.json", content: JSON.stringify(versionJsonObj, null, 2) },
       { path: "settings.gradle", content: `pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}\nrootProject.name="WevloApp"\ninclude ':app'\n` },
       { path: "build.gradle", content: `plugins{id 'com.android.application' version '8.5.2' apply false}\n` },
       { path: "gradle.properties", content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.nonTransitiveRClass=true\n` },
       { path: "app/build.gradle", content: `plugins{id 'com.android.application'}\nandroid{namespace '${cleanPkg}';compileSdk 34;defaultConfig{applicationId "${cleanPkg}";minSdk 24;targetSdk 34;versionCode ${safeVerCode};versionName "${safeVerName}"};compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}\n` },
       { path: "app/src/main/AndroidManifest.xml", content: `<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:label="${escapeXml(appName)}" android:usesCleartextTraffic="true" android:theme="${themeAttr}"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>` },
       { path: `app/src/main/java/${pkgPath}/MainActivity.java`, content: `package ${cleanPkg};\n${javaSource}` },
-      {
-        path: ".github/workflows/wevlo-build.yml",
-        content: `name: Build\non:\n  push:\n    branches: ["${branch}"]\npermissions:\n  contents: write\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with:\n          distribution: 'temurin'\n          java-version: '17'\n      - uses: gradle/actions/setup-gradle@v4\n        with:\n          gradle-version: '8.7'\n      - run: gradle assembleDebug --no-daemon\n      - name: Upload Artifact\n        if: success()\n        uses: actions/upload-artifact@v4\n        with:\n          name: app-output\n          path: app/build/outputs/apk/**/*.apk\n          if-no-files-found: ignore\n      - name: Publish Release\n        if: success()\n        env:\n          GH_TOKEN: \${{ github.token }}\n        run: |\n          mapfile -t FILES < <(find app/build/outputs/apk -type f -name "*.apk" 2>/dev/null)\n          if [ \${#FILES[@]} -gt 0 ]; then\n            TAG="v${safeVerName}-\${{ github.run_number }}"\n            gh release create "$TAG" "\${FILES[@]}" --title "$TAG" --notes "Built with Wevlo" || gh release upload "$TAG" "\${FILES[@]}" --clobber\n          fi\n`
-      }
+      { path: ".github/workflows/wevlo-build.yml", content: generateWorkflowYaml(branch, "assembleDebug", safeVerName, false, "java", cleanPkg) }
     ];
 
     for (const f of files) {
       await ghPutPipelineFile(repoFull, f.path, f.content, branch);
     }
     if (!repoExists) await window.loadGithubRepos();
-    logs.innerHTML += `<div>• Pushed ${cleanPkg} (v${safeVerName}, code ${safeVerCode}). Building APK...</div>`;
+    logs.innerHTML += `<div>• Pushed ${cleanPkg} (v${safeVerName}, code ${safeVerCode}) with Zero-Code Auto-Updater &amp; Permanent Keystore. Building APK...</div>`;
 
     clearInterval(window.__wevloPipelineTimer);
     window.__wevloPipelineTimer = setInterval(async () => {
@@ -725,7 +778,7 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
           if (latest.conclusion === "success") {
             const { apk, artifact } = await resolvePipelineOutputs(repoFull, latest.id, latest.run_number);
             if (apk) {
-              logs.innerHTML += `<div class="mt-2"><button onclick="downloadPipelineApk('${apk.url}','${apk.name}','${apk.browser_download_url}')" class="btn-purple px-4 py-2 rounded-full text-xs font-bold inline-block">⬇ Download APK (${(apk.size / 1048576).toFixed(2)} MB)</button></div>`;
+              logs.innerHTML += `<div class="mt-2 flex flex-wrap gap-2"><button onclick="downloadPipelineApk('${apk.url}','${apk.name}','${apk.browser_download_url}')" class="btn-purple px-4 py-2 rounded-full text-xs font-bold inline-block">⬇ Download APK (${(apk.size / 1048576).toFixed(2)} MB)</button><button onclick="downloadPipelineKeystore('${safeRepo}')" class="border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 px-3.5 py-2 rounded-full text-xs font-bold inline-block">🔐 Backup Keystore (.jks)</button></div>`;
             }
             if (artifact) {
               logs.innerHTML += `<div class="mt-2"><button onclick="downloadPipelineArtifact('${artifact.archive_download_url}','${artifact.name}','${latest.html_url}')" class="bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-bold inline-block">⬇ Download Artifact APK (${(artifact.size_in_bytes / 1048576).toFixed(2)} MB)</button></div>`;
@@ -764,7 +817,7 @@ function renderDashboard() {
       <div>
         <span class="inline-flex items-center gap-1.5 bg-white/80 text-violet-700 text-[11px] font-bold px-3 py-1 rounded-full mb-3"><i data-lucide="zap" class="w-3 h-3"></i> Personal Developer Studio</span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Build Apps <span class="text-violet-700">Your Way</span></h1>
-        <p class="text-xs text-slate-600 mt-1">All languages and APK tools unlocked with zero limits.</p>
+        <p class="text-xs text-slate-600 mt-1">All languages, Permanent Keystore Updates, and APK tools unlocked with zero limits.</p>
         <div class="flex flex-wrap gap-2.5 mt-4">
           <button onclick="openNewProjectModal()" class="btn-purple px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5">Create Web Project →</button>
           <button onclick="navigate('#/github-build')" class="bg-white text-slate-900 border border-[#e3dff2] px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2"><i data-lucide="github" class="w-4 h-4"></i> Open GitHub IDE</button>
@@ -829,18 +882,22 @@ function renderBuildApk() {
   const toggleRow = (l, k) => `<div class="flex justify-between items-center py-1.5"><span>${l}</span><label class="toggle-switch"><input type="checkbox" ${b[k] ? "checked" : ""} onchange="state.buildConfig['${k}']=this.checked"><span class="toggle-slider"></span></label></div>`;
   return `
     <div class="wevlo-card p-5 space-y-4 text-xs">
-      <div>
-        <b class="text-base">Build APK (${escapeHtmlAttr(proj.name)})</b>
-        <p class="text-[11px] text-muted mt-0.5">প্রতিটি অ্যাপের Package ID আলাদা রাখলে ফোনের আগের অ্যাপ আপডেট হবে না।</p>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <b class="text-base">Build APK (${escapeHtmlAttr(proj.name)})</b>
+          <p class="text-[11px] text-muted mt-0.5">একই অ্যাপের আপডেট দিতে চাইলে একই Repo ও Package ID রেখে বিল্ড করুন (স্থায়ী Keystore ব্যবহার হবে)।</p>
+        </div>
+        <button onclick="downloadPipelineKeystore(document.getElementById('bRepoName')?.value || '${escapeHtmlAttr(proj.repoName)}')" class="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold">📥 Download Keystore</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(proj.appName)}" oninput="updateActiveProjBuildField('${proj.id}','appName',this.value)" placeholder="My App" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent"/></div>
         <div><label class="font-bold text-muted">Package Name (Unique ID)</label><input value="${escapeHtmlAttr(proj.pkgName)}" oninput="updateActiveProjBuildField('${proj.id}','pkgName',this.value)" placeholder="${prefix}.${defaultSlug}" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
-        <div><label class="font-bold text-muted">Version Name</label><input value="${escapeHtmlAttr(proj.versionName)}" oninput="updateActiveProjBuildField('${proj.id}','versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
-        <div><label class="font-bold text-muted">Version Code</label><input type="number" min="1" value="${escapeHtmlAttr(proj.versionCode)}" oninput="updateActiveProjBuildField('${proj.id}','versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
+        <div><label class="font-bold text-muted">Version Name</label><input id="bVerName" value="${escapeHtmlAttr(proj.versionName)}" oninput="updateActiveProjBuildField('${proj.id}','versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
+        <div><label class="font-bold text-muted">Version Code</label><input id="bVerCode" type="number" min="1" value="${escapeHtmlAttr(proj.versionCode)}" oninput="updateActiveProjBuildField('${proj.id}','versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
         <div class="sm:col-span-2"><label class="font-bold text-muted">GitHub Repository Name</label><input id="bRepoName" value="${escapeHtmlAttr(proj.repoName)}" oninput="updateActiveProjBuildField('${proj.id}','repoName',this.value)" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
       </div>
       <div class="space-y-1 border border-soft rounded-2xl p-3.5">
+        ${toggleRow("Auto-Increment VersionCode on Update", "autoBump")}
         ${toggleRow("Enable JavaScript", "jsEnabled")}
         ${toggleRow("Enable DOM Storage", "domStorage")}
         ${toggleRow("Fullscreen Mode", "fullscreen")}
@@ -849,15 +906,16 @@ function renderBuildApk() {
       <div id="buildProjLog" class="hidden border border-soft rounded-2xl p-4"></div>
     </div>`;
 }
-// === END: app.js — PART 3 OF 4 ===
-
-// === START: app.js — PART 4 OF 4 (paste directly below PART 3) ===
 
 function renderWeb2App() {
   const w = state.web2app;
+  const repoGuess = "wevlo-" + slugifyPkgPart(w.appName, "webapp");
   return `
     <div class="hero-lavender rounded-[24px] p-5 flex justify-between items-center">
-      <h1 class="text-xl font-extrabold text-slate-900">Website Into <span class="text-violet-700">Android App</span></h1>
+      <div>
+        <h1 class="text-xl font-extrabold text-slate-900">Website Into <span class="text-violet-700">Android App</span></h1>
+        <p class="text-[11px] text-slate-600 mt-0.5">Fixed Keystore &amp; Auto-Update Notice built-in!</p>
+      </div>
       <div class="icon-box-purple w-11 h-11 rounded-2xl flex items-center justify-center"><i data-lucide="globe" class="w-5 h-5"></i></div>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -866,14 +924,21 @@ function renderWeb2App() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(w.appName)}" oninput="updateW2A('appName',this.value)" placeholder="App Name" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent"/></div>
           <div><label class="font-bold text-muted">Package ID (Unique)</label><input id="w2aPkgInput" value="${escapeHtmlAttr(w.pkgName)}" oninput="state.web2app.pkgEdited=true; updateW2A('pkgName',this.value)" placeholder="com.myapp.web" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
-          <div><label class="font-bold text-muted">Version Name</label><input value="${escapeHtmlAttr(w.versionName || "1.0.0")}" oninput="updateW2A('versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
-          <div><label class="font-bold text-muted">Version Code</label><input type="number" min="1" value="${escapeHtmlAttr(w.versionCode || 1)}" oninput="updateW2A('versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+          <div><label class="font-bold text-muted">Version Name</label><input id="w2aVerName" value="${escapeHtmlAttr(w.versionName || "1.0.0")}" oninput="updateW2A('versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+          <div><label class="font-bold text-muted">Version Code</label><input id="w2aVerCode" type="number" min="1" value="${escapeHtmlAttr(w.versionCode || 1)}" oninput="updateW2A('versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
         </div>
-        <div class="flex justify-between items-center py-1.5 px-1">
+        <div class="flex justify-between items-center py-1 px-1">
+          <span class="font-bold text-muted">Auto-Increment VersionCode on Update</span>
+          <label class="toggle-switch"><input type="checkbox" ${w.autoBump !== false ? "checked" : ""} onchange="updateW2A('autoBump',this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="flex justify-between items-center py-1 px-1">
           <span class="font-bold text-muted">Fullscreen Mode</span>
           <label class="toggle-switch"><input type="checkbox" ${w.fullscreen ? "checked" : ""} onchange="updateW2A('fullscreen',this.checked)"><span class="toggle-slider"></span></label>
         </div>
-        <button onclick="startWeb2AppBuild()" class="w-full btn-purple py-3.5 rounded-full text-sm font-bold">🚀 Convert to Android App →</button>
+        <div class="flex gap-2">
+          <button onclick="startWeb2AppBuild()" class="flex-1 btn-purple py-3.5 rounded-full text-sm font-bold">🚀 Convert to Android App →</button>
+          <button onclick="downloadPipelineKeystore('${repoGuess}')" title="Download Keystore (.jks)" class="px-4 py-3 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold">🔐 .jks</button>
+        </div>
         <div id="w2aLog" class="hidden border border-soft rounded-2xl p-4"></div>
       </div>
       <div class="lg:col-span-5 wevlo-card p-5 flex justify-center">
@@ -1025,6 +1090,15 @@ window.startWeb2AppBuild = () => {
     versionName: w.versionName || "1.0.0",
     versionCode: w.versionCode || 1,
     fullscreen: !!w.fullscreen,
+    autoBump: w.autoBump !== false,
+    onVersionBumped: (vn, vc) => {
+      w.versionName = vn;
+      w.versionCode = vc;
+      const vnEl = document.getElementById("w2aVerName");
+      const vcEl = document.getElementById("w2aVerCode");
+      if (vnEl) vnEl.value = vn;
+      if (vcEl) vcEl.value = vc;
+    },
     javaSource: `import android.app.Activity;\nimport android.os.Bundle;\nimport android.webkit.*;\npublic class MainActivity extends Activity {\n  @Override protected void onCreate(Bundle b) {\n    super.onCreate(b);\n    WebView wv = new WebView(this);\n    wv.getSettings().setJavaScriptEnabled(true);\n    wv.getSettings().setDomStorageEnabled(true);\n    wv.setWebViewClient(new WebViewClient());\n    wv.loadUrl("${safeUrl}");\n    setContentView(wv);\n  }\n}`,
     logElId: "w2aLog"
   });
@@ -1055,6 +1129,16 @@ window.buildProjectToApk = (id) => {
     versionName: proj.versionName || "1.0.0",
     versionCode: proj.versionCode || 1,
     fullscreen: !!b.fullscreen,
+    autoBump: b.autoBump !== false,
+    onVersionBumped: (vn, vc) => {
+      proj.versionName = vn;
+      proj.versionCode = vc;
+      saveProjects();
+      const vnEl = document.getElementById("bVerName");
+      const vcEl = document.getElementById("bVerCode");
+      if (vnEl) vnEl.value = vn;
+      if (vcEl) vcEl.value = vc;
+    },
     javaSource: `import android.app.Activity;\nimport android.os.Bundle;\nimport android.util.Base64;\nimport android.webkit.WebView;\nimport java.nio.charset.StandardCharsets;\npublic class MainActivity extends Activity {\n  @Override protected void onCreate(Bundle b) {\n    super.onCreate(b);\n    WebView w = new WebView(this);\n    w.getSettings().setJavaScriptEnabled(${!!b.jsEnabled});\n    w.getSettings().setDomStorageEnabled(${!!b.domStorage});\n    String html = new String(Base64.decode("${htmlB64}", Base64.DEFAULT), StandardCharsets.UTF_8);\n    w.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);\n    setContentView(w);\n  }\n}`,
     logElId: "buildProjLog"
   });
@@ -1167,6 +1251,4 @@ window.render = function render() {
 
 if (state.githubToken) window.loadGithubRepos().then(() => window.render());
 else window.render();
-// === END: app.js — PART 4 OF 4 ===
-
-
+// === END OF FILE: app.js ===
