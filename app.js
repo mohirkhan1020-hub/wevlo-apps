@@ -1,4 +1,4 @@
-// === START OF FILE: app.js (Complete Production Version) ===
+// === START OF FILE: app.js (Premium Mobile-First UI + Full Features) ===
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -178,7 +178,7 @@ window.showToast = (msg, type = "info") => {
   if (!t) return;
   t.textContent = msg;
   const bg = type === "error" ? "bg-rose-600" : type === "success" ? "bg-emerald-600" : "bg-slate-900";
-  t.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[60] text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center ${bg}`;
+  t.className = `fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-[75] text-white text-xs font-bold px-5 py-2.5 rounded-full shadow-2xl max-w-[92vw] text-center ${bg}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.add("hidden"), 3800);
 };
@@ -200,7 +200,7 @@ function injectPopupFreeAuthUI() {
   if (menuBox && !document.getElementById("btnEmailLoginMenu")) {
     const emailBtn = document.createElement("button");
     emailBtn.id = "btnEmailLoginMenu";
-    emailBtn.className = "w-full flex items-center justify-center gap-2 border border-violet-400/50 bg-violet-500/10 text-violet-700 font-bold text-xs py-2.5 rounded-xl transition";
+    emailBtn.className = "w-full flex items-center justify-center gap-2 border border-violet-400/50 bg-violet-500/10 text-violet-700 font-bold text-xs py-3 rounded-2xl transition active:scale-[0.98]";
     emailBtn.textContent = "Email / Password (No Popup)";
     emailBtn.onclick = () => {
       document.getElementById("accountMenu")?.classList.add("hidden");
@@ -208,7 +208,7 @@ function injectPopupFreeAuthUI() {
     };
     const ghPatBtn = document.createElement("button");
     ghPatBtn.id = "btnGhTokenMenu";
-    ghPatBtn.className = "w-full flex items-center justify-center gap-2 border border-soft hover:bg-violet-500/5 font-semibold text-xs py-2 rounded-xl transition";
+    ghPatBtn.className = "w-full flex items-center justify-center gap-2 border border-soft hover:bg-violet-500/5 font-semibold text-xs py-2.5 rounded-2xl transition active:scale-[0.98]";
     ghPatBtn.textContent = "GitHub via Token (No Popup)";
     ghPatBtn.onclick = () => {
       document.getElementById("accountMenu")?.classList.add("hidden");
@@ -221,25 +221,26 @@ function injectPopupFreeAuthUI() {
   if (!document.getElementById("popupFreeAuthModal")) {
     const modal = document.createElement("div");
     modal.id = "popupFreeAuthModal";
-    modal.className = "fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4";
+    modal.className = "fixed inset-0 z-[65] hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4";
     modal.innerHTML = `
-      <div class="surface-card w-full max-w-sm rounded-[26px] p-6 space-y-4 shadow-2xl animate-slide-up text-xs">
+      <div class="surface-card w-full sm:max-w-sm rounded-t-[30px] sm:rounded-[26px] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl animate-slide-up text-xs">
+        <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto sm:hidden"></div>
         <div class="flex justify-between items-center">
           <h3 id="pfAuthTitle" class="text-base font-extrabold">Email / Password Login</h3>
-          <button onclick="document.getElementById('popupFreeAuthModal').classList.add('hidden'); document.getElementById('popupFreeAuthModal').classList.remove('flex')" class="p-1.5 rounded-full hover:bg-violet-500/10">✕</button>
+          <button onclick="document.getElementById('popupFreeAuthModal').classList.add('hidden'); document.getElementById('popupFreeAuthModal').classList.remove('flex')" class="p-2 rounded-full hover:bg-violet-500/10">✕</button>
         </div>
         <div id="pfEmailBox" class="space-y-3">
-          <input id="pfEmailInp" type="email" placeholder="your@email.com" class="w-full border border-soft rounded-xl px-3.5 py-2.5 text-sm bg-transparent" />
-          <input id="pfPassInp" type="password" placeholder="Password (min 6 chars)" class="w-full border border-soft rounded-xl px-3.5 py-2.5 text-sm bg-transparent" />
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="submitEmailAuth('login')" class="btn-purple py-2.5 rounded-full font-bold">Sign In</button>
-            <button onclick="submitEmailAuth('signup')" class="border border-violet-500 text-violet-700 py-2.5 rounded-full font-bold">Create Account</button>
+          <input id="pfEmailInp" type="email" placeholder="your@email.com" class="studio-input w-full border border-soft rounded-2xl px-4 py-3 text-sm bg-transparent" />
+          <input id="pfPassInp" type="password" placeholder="Password (min 6 chars)" class="studio-input w-full border border-soft rounded-2xl px-4 py-3 text-sm bg-transparent" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="submitEmailAuth('login')" class="btn-purple py-3 rounded-2xl font-bold">Sign In</button>
+            <button onclick="submitEmailAuth('signup')" class="border border-violet-500 text-violet-700 py-3 rounded-2xl font-bold">Create Account</button>
           </div>
         </div>
         <div id="pfTokenBox" class="hidden space-y-3">
-          <p class="text-muted">Create a Personal Access Token (classic) in GitHub Settings → Developer settings with <b>repo</b> and <b>workflow</b> permissions:</p>
-          <input id="pfGhPatInp" type="password" placeholder="ghp_xxxxxxxxxxxx" class="w-full border border-soft rounded-xl px-3.5 py-2.5 text-sm bg-transparent font-mono" />
-          <button onclick="submitGhTokenConnect()" class="w-full btn-purple py-2.5 rounded-full font-bold">Connect GitHub</button>
+          <p class="text-muted leading-relaxed">Create a Personal Access Token (classic) in GitHub Settings → Developer settings with <b>repo</b> and <b>workflow</b> permissions:</p>
+          <input id="pfGhPatInp" type="password" placeholder="ghp_xxxxxxxxxxxx" class="studio-input w-full border border-soft rounded-2xl px-4 py-3 text-sm bg-transparent font-mono" />
+          <button onclick="submitGhTokenConnect()" class="w-full btn-purple py-3.5 rounded-2xl font-bold">Connect GitHub</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -470,7 +471,7 @@ window.toggleAccountMenu = () => document.getElementById("accountMenu").classLis
 function renderHeaderAndNav() {
   const resumeBtn =
     state.githubToken && state.selectedGhRepo
-      ? `<button onclick="resumeGithubIde(); toggleDrawer(false)" class="w-full flex items-center justify-between px-3 py-2 rounded-xl mb-2 bg-violet-600/15 text-violet-700 font-bold text-xs"><span class="truncate">⚡ Resume: ${escapeHtmlAttr(state.selectedGhRepo.split("/")[1])}</span><span>→</span></button>`
+      ? `<button onclick="resumeGithubIde(); toggleDrawer(false)" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl mb-2 bg-violet-600/15 text-violet-700 font-bold text-xs"><span class="truncate">⚡ Resume: ${escapeHtmlAttr(state.selectedGhRepo.split("/")[1])}</span><span>→</span></button>`
       : "";
 
   document.getElementById("sidebarNav").innerHTML =
@@ -478,7 +479,7 @@ function renderHeaderAndNav() {
     sidebarMenu
       .map((item) => {
         const active = state.route === item.route;
-        return `<button onclick="navigate('${item.route}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition ${active ? "bg-violet-500/15 text-violet-700 font-bold" : "text-muted hover:bg-violet-500/5"}"><i data-lucide="${item.icon}" class="w-4 h-4"></i><span>${item.label}</span></button>`;
+        return `<button onclick="navigate('${item.route}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition ${active ? "bg-violet-500/15 text-violet-700 font-bold" : "text-muted hover:bg-violet-500/5"}"><i data-lucide="${item.icon}" class="w-4 h-4"></i><span>${item.label}</span></button>`;
       })
       .join("");
 
@@ -487,8 +488,8 @@ function renderHeaderAndNav() {
   const hl = document.getElementById("headerLeft");
   const curTitle = pageTitles[state.route] || "Wevlo Studio";
   hl.innerHTML = subpages.includes(state.route)
-    ? `<button onclick="navigate('#/')" class="w-9 h-9 rounded-full surface-card flex items-center justify-center"><i data-lucide="arrow-left" class="w-4 h-4"></i></button><span class="font-extrabold text-lg">${curTitle}</span>`
-    : `<button onclick="toggleDrawer(true)" class="lg:hidden p-2 -ml-2 rounded-xl"><i data-lucide="menu" class="w-5 h-5"></i></button><a href="#/" onclick="navigate('#/'); return false;" class="flex items-center gap-1.5 lg:hidden"><span class="w-7 h-7 rounded-lg icon-box-purple flex items-center justify-center"><svg width="16" height="12" viewBox="0 0 36 28" fill="none"><path d="M3 5L10.5 22L18 9L25.5 22L33 5" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="text-lg font-extrabold">Wevlo</span></a><span class="hidden lg:inline-block font-bold text-base">${curTitle}</span>`;
+    ? `<button onclick="navigate('#/')" class="w-9 h-9 rounded-2xl surface-card flex items-center justify-center active:scale-95 transition shrink-0"><i data-lucide="arrow-left" class="w-4 h-4"></i></button><span class="font-extrabold text-base sm:text-lg truncate">${curTitle}</span>`
+    : `<button onclick="toggleDrawer(true)" class="lg:hidden p-2 -ml-1.5 rounded-xl hover:bg-violet-500/10 active:scale-95 transition shrink-0"><i data-lucide="menu" class="w-5 h-5"></i></button><a href="#/" onclick="navigate('#/'); return false;" class="flex items-center gap-2 lg:hidden min-w-0"><span class="w-8 h-8 rounded-xl icon-box-purple flex items-center justify-center shrink-0"><svg width="16" height="12" viewBox="0 0 36 28" fill="none"><path d="M3 5L10.5 22L18 9L25.5 22L33 5" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="text-base font-extrabold tracking-tight truncate">Wevlo</span></a><span class="hidden lg:inline-block font-extrabold text-base truncate">${curTitle}</span>`;
 }
 
 window.openNewProjectModal = (type = "html") => {
@@ -718,7 +719,6 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
       if (prevLatest) prevRunId = prevLatest.id;
       logs.innerHTML += `<div>• Updating existing repository <b>${escapeXml(repoFull)}</b> (preserving Keystore)...</div>`;
 
-      // Auto-Bump VersionCode if repo already exists so installed app updates cleanly without uninstalling
       if (autoBump) {
         try {
           const oldVjRes = await ghFetch(`/repos/${repoFull}/contents/version.json?ref=${encodeURIComponent(branch)}`);
@@ -778,10 +778,10 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
           if (latest.conclusion === "success") {
             const { apk, artifact } = await resolvePipelineOutputs(repoFull, latest.id, latest.run_number);
             if (apk) {
-              logs.innerHTML += `<div class="mt-2 flex flex-wrap gap-2"><button onclick="downloadPipelineApk('${apk.url}','${apk.name}','${apk.browser_download_url}')" class="btn-purple px-4 py-2 rounded-full text-xs font-bold inline-block">⬇ Download APK (${(apk.size / 1048576).toFixed(2)} MB)</button><button onclick="downloadPipelineKeystore('${safeRepo}')" class="border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 px-3.5 py-2 rounded-full text-xs font-bold inline-block">🔐 Backup Keystore (.jks)</button></div>`;
+              logs.innerHTML += `<div class="mt-3 flex flex-wrap gap-2"><button onclick="downloadPipelineApk('${apk.url}','${apk.name}','${apk.browser_download_url}')" class="btn-purple px-4 py-2.5 rounded-2xl text-xs font-bold inline-block">⬇ Download APK (${(apk.size / 1048576).toFixed(2)} MB)</button><button onclick="downloadPipelineKeystore('${safeRepo}')" class="border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 px-4 py-2.5 rounded-2xl text-xs font-bold inline-block">🔐 Backup Keystore (.jks)</button></div>`;
             }
             if (artifact) {
-              logs.innerHTML += `<div class="mt-2"><button onclick="downloadPipelineArtifact('${artifact.archive_download_url}','${artifact.name}','${latest.html_url}')" class="bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-bold inline-block">⬇ Download Artifact APK (${(artifact.size_in_bytes / 1048576).toFixed(2)} MB)</button></div>`;
+              logs.innerHTML += `<div class="mt-2"><button onclick="downloadPipelineArtifact('${artifact.archive_download_url}','${artifact.name}','${latest.html_url}')" class="bg-emerald-600 text-white px-4 py-2.5 rounded-2xl text-xs font-bold inline-block">⬇ Download Artifact APK (${(artifact.size_in_bytes / 1048576).toFixed(2)} MB)</button></div>`;
             }
             if (!apk && !artifact) {
               logs.innerHTML += `<div class="text-amber-600 font-bold mt-2">Build succeeded — <a class="underline" target="_blank" href="${latest.html_url}">Open GitHub Run ↗</a></div>`;
@@ -798,61 +798,136 @@ async function runGithubApkPipeline({ repoName, appName, pkgName, versionName = 
 }
 
 // ======================================================
-// 7. Personal Studio Pages (Dashboard, Projects, Build APK)
+// 7. Mobile-First Studio Pages (Dashboard, Projects, Build APK)
 // ======================================================
 function renderDashboard() {
   const c = state.projects.length;
   const repoCount = (state.githubRepos || []).length;
   const langCards = [
-    ["java", "☕ Java", "Hello World Gradle"],
-    ["kotlin", "🟣 Kotlin", "Hello World Native"],
-    ["flutter", "🐦 Flutter", "Hello World Dart"],
-    ["capacitor", "⚡ Capacitor", "Hello World Web APK"],
-    ["python", "🐍 Python", "Hello World Kivy"]
+    ["java", "Java Android", "Gradle & XML", "coffee", "bg-amber-500/15 text-amber-600"],
+    ["kotlin", "Kotlin Native", "Modern Android", "sparkles", "bg-purple-500/15 text-purple-600"],
+    ["flutter", "Flutter Dart", "Cross-Platform", "wind", "bg-sky-500/15 text-sky-600"],
+    ["capacitor", "Capacitor JS", "Web to APK", "zap", "bg-emerald-500/15 text-emerald-600"],
+    ["python", "Python Kivy", "Buildozer APK", "terminal", "bg-yellow-500/15 text-yellow-600"]
   ];
-  return `
-    ${state.githubToken && state.selectedGhRepo ? `<div class="wevlo-card p-4 border-violet-400/50 bg-violet-500/5 flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold">⚡ Active GitHub IDE: <b class="text-violet-700">${escapeHtmlAttr(state.selectedGhRepo)}</b> (${escapeHtmlAttr(state.ghBranch || "main")})</span><button onclick="resumeGithubIde()" class="btn-purple px-4 py-1.5 rounded-full text-xs font-bold">Open IDE →</button></div>` : ""}
 
-    <div class="hero-lavender rounded-[26px] p-6 flex items-start justify-between gap-3">
-      <div>
-        <span class="inline-flex items-center gap-1.5 bg-white/80 text-violet-700 text-[11px] font-bold px-3 py-1 rounded-full mb-3"><i data-lucide="zap" class="w-3 h-3"></i> Personal Developer Studio</span>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Build Apps <span class="text-violet-700">Your Way</span></h1>
-        <p class="text-xs text-slate-600 mt-1">All languages, Permanent Keystore Updates, and APK tools unlocked with zero limits.</p>
-        <div class="flex flex-wrap gap-2.5 mt-4">
-          <button onclick="openNewProjectModal()" class="btn-purple px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5">Create Web Project →</button>
-          <button onclick="navigate('#/github-build')" class="bg-white text-slate-900 border border-[#e3dff2] px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2"><i data-lucide="github" class="w-4 h-4"></i> Open GitHub IDE</button>
+  return `
+    ${state.githubToken && state.selectedGhRepo ? `
+    <div onclick="resumeGithubIde()" class="wevlo-card wevlo-card-hover p-3.5 sm:p-4 border-violet-500/35 bg-violet-500/10 flex items-center justify-between gap-3 cursor-pointer">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-10 h-10 rounded-2xl icon-box-purple flex items-center justify-center shrink-0"><i data-lucide="github" class="w-5 h-5"></i></span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-extrabold text-violet-600 uppercase tracking-wider">Active Workspace</p>
+          <p class="font-extrabold text-sm truncate">${escapeHtmlAttr(state.selectedGhRepo.split("/")[1])} <span class="text-[11px] font-medium text-muted">(${escapeHtmlAttr(state.ghBranch || "main")})</span></p>
         </div>
       </div>
-      <div class="icon-box-purple w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"><i data-lucide="rocket" class="w-6 h-6"></i></div>
-    </div>
+      <span class="btn-purple px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Open IDE →</span>
+    </div>` : ""}
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div onclick="navigate('#/projects')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer"><span class="w-11 h-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center"><i data-lucide="folder" class="w-5 h-5"></i></span><div><p class="text-xs text-muted">Web Projects</p><p class="text-xl font-extrabold">${c}</p></div></div>
-      <div onclick="navigate('#/github-build')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer"><span class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="github" class="w-5 h-5"></i></span><div><p class="text-xs text-muted">GitHub Repos</p><p class="text-xl font-extrabold">${repoCount}</p></div></div>
-      <div onclick="navigate('#/files')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer"><span class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="file" class="w-5 h-5"></i></span><div><p class="text-xs text-muted">Local Files</p><p class="text-xl font-extrabold">${state.files.length}</p></div></div>
-      <div onclick="navigate('#/settings')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer"><span class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></span><div><p class="text-xs text-muted">GitHub Status</p><p class="text-sm font-extrabold">${state.githubToken ? "Connected" : "Offline"}</p></div></div>
-    </div>
+    <!-- Pro Mobile Hero Card -->
+    <div class="hero-lavender rounded-[28px] p-5 sm:p-7 relative overflow-hidden">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-2 max-w-xl">
+          <span class="inline-flex items-center gap-1.5 bg-white/85 text-violet-700 text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Wevlo Pro Studio
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Build &amp; Update Apps <span class="text-violet-700">From Mobile</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Java, Kotlin, Flutter, Capacitor &amp; Python — ফিক্সড Keystore ও অটো-আপডেটসহ সরাসরি ফোনে APK তৈরি করুন।
+          </p>
+        </div>
+        <div class="icon-box-purple w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0">
+          <i data-lucide="rocket" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+        </div>
+      </div>
 
-    <div class="wevlo-card p-5">
-      <div class="flex items-center justify-between mb-3"><h2 class="font-bold text-base flex items-center gap-2"><i data-lucide="cpu" class="w-5 h-5 text-violet-600"></i> Multi-Language Hello World Studio</h2><span class="text-[11px] font-bold text-violet-600">5 Languages</span></div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
-        ${langCards.map(([id, title, sub]) => `<button onclick="openStudioLanguage('${id}')" class="p-3 rounded-2xl border border-soft wevlo-card-hover text-left transition"><p class="font-extrabold text-sm">${title}</p><p class="text-[11px] text-muted mt-0.5">${sub}</p></button>`).join("")}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-5">
+        <button onclick="openNewProjectModal()" class="btn-purple py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Create New App
+        </button>
+        <button onclick="navigate('#/github-build')" class="bg-white/95 text-slate-900 border border-[#e3dff2] py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <i data-lucide="github" class="w-4 h-4"></i> GitHub Cloud IDE
+        </button>
       </div>
     </div>
 
-    <div class="wevlo-card p-5">
-      <h2 class="font-bold text-base mb-4">⚡ Quick Actions</h2>
-      <div class="grid grid-cols-4 gap-2.5">
+    <!-- Mobile Horizontal Quick Action Chips (Thumb-Friendly) -->
+    <div class="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+      <button onclick="navigate('#/github-build')" class="surface-card px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shrink-0 active:scale-95 transition">
+        <i data-lucide="upload-cloud" class="w-4 h-4 text-violet-600"></i> Import ZIP
+      </button>
+      <button onclick="openCloudBuildTerminal()" class="surface-card px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shrink-0 active:scale-95 transition">
+        <i data-lucide="play" class="w-4 h-4 text-emerald-500"></i> Build APK
+      </button>
+      <button onclick="exportFullAndroidZip()" class="surface-card px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shrink-0 active:scale-95 transition">
+        <i data-lucide="download" class="w-4 h-4 text-sky-500"></i> Export ZIP
+      </button>
+      <button onclick="navigate('#/templates')" class="surface-card px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shrink-0 active:scale-95 transition">
+        <i data-lucide="layout-grid" class="w-4 h-4 text-amber-500"></i> Templates
+      </button>
+    </div>
+
+    <!-- Bento Stats Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div onclick="navigate('#/projects')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer">
+        <span class="w-11 h-11 rounded-2xl bg-violet-500/12 text-violet-600 flex items-center justify-center shrink-0"><i data-lucide="folder" class="w-5 h-5"></i></span>
+        <div class="min-w-0"><p class="text-[11px] font-semibold text-muted">Projects</p><p class="text-xl font-extrabold leading-tight">${c}</p></div>
+      </div>
+      <div onclick="navigate('#/github-build')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer">
+        <span class="w-11 h-11 rounded-2xl bg-sky-500/12 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="github" class="w-5 h-5"></i></span>
+        <div class="min-w-0"><p class="text-[11px] font-semibold text-muted">Repositories</p><p class="text-xl font-extrabold leading-tight">${repoCount}</p></div>
+      </div>
+      <div onclick="navigate('#/files')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer">
+        <span class="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="file" class="w-5 h-5"></i></span>
+        <div class="min-w-0"><p class="text-[11px] font-semibold text-muted">Local Files</p><p class="text-xl font-extrabold leading-tight">${state.files.length}</p></div>
+      </div>
+      <div onclick="navigate('#/settings')" class="wevlo-card wevlo-card-hover p-4 flex items-center gap-3 cursor-pointer">
+        <span class="w-11 h-11 rounded-2xl bg-amber-500/12 text-amber-500 flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></span>
+        <div class="min-w-0"><p class="text-[11px] font-semibold text-muted">GitHub</p><p class="text-sm font-extrabold truncate">${state.githubToken ? "Connected" : "Offline"}</p></div>
+      </div>
+    </div>
+
+    <!-- Swipeable Multi-Language Carousel (Mobile) / Grid (Desktop) -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i data-lucide="cpu" class="w-4 h-4 text-violet-600"></i> Multi-Language Studio</h2>
+        <span class="text-[11px] font-bold text-violet-600">5 Frameworks →</span>
+      </div>
+      <div class="flex sm:grid sm:grid-cols-5 gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+        ${langCards.map(([id, title, sub, ic, badgeCls]) => `
+          <button onclick="openStudioLanguage('${id}')" class="snap-start min-w-[148px] sm:min-w-0 wevlo-card wevlo-card-hover p-3.5 text-left flex flex-col gap-2.5 shrink-0">
+            <span class="w-9 h-9 rounded-xl ${badgeCls} flex items-center justify-center"><i data-lucide="${ic}" class="w-4 h-4"></i></span>
+            <div>
+              <p class="font-extrabold text-xs sm:text-sm">${title}</p>
+              <p class="text-[10px] text-muted mt-0.5">${sub}</p>
+            </div>
+          </button>`).join("")}
+      </div>
+    </div>
+
+    <!-- Mobile-Comfortable 2-Col / Desktop 4-Col Quick Actions -->
+    <div class="wevlo-card p-4 sm:p-5 space-y-3">
+      <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i> Quick Tools</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         ${[
-          ["New Project", "rocket", "bg-violet-50 text-violet-600", "openNewProjectModal()"],
-          ["Web Editor", "code-2", "bg-sky-50 text-sky-600", "navigate('#/editor')"],
-          ["GitHub IDE", "github", "bg-slate-100 text-slate-800", "navigate('#/github-build')"],
-          ["Website to App", "globe", "bg-emerald-50 text-emerald-600", "navigate('#/web2app')"],
-          ["Build APK", "smartphone", "bg-rose-50 text-rose-500", "navigate('#/build')"],
-          ["Preview", "eye", "bg-indigo-50 text-indigo-600", "navigate('#/preview')"],
-          ["Templates", "layout-grid", "bg-amber-50 text-amber-500", "navigate('#/templates')"],
-          ["Docs", "book-open", "bg-sky-50 text-sky-600", "navigate('#/docs')"]
-        ].map(([l, ic, bg, act]) => `<button onclick="${act}" class="border border-soft wevlo-card-hover rounded-2xl p-3 flex flex-col items-center gap-2"><span class="w-10 h-10 rounded-xl ${bg} flex items-center justify-center"><i data-lucide="${ic}" class="w-5 h-5"></i></span><span class="text-[11px] font-bold text-center">${l}</span></button>`).join("")}
+          ["New Project", "Create Web App", "rocket", "bg-violet-500/12 text-violet-600", "openNewProjectModal()"],
+          ["Web Editor", "CodeMirror IDE", "code-2", "bg-sky-500/12 text-sky-600", "navigate('#/editor')"],
+          ["GitHub IDE", "Cloud APK Hub", "github", "bg-slate-500/12 text-main", "navigate('#/github-build')"],
+          ["Website to App", "URL to APK", "globe", "bg-emerald-500/12 text-emerald-600", "navigate('#/web2app')"],
+          ["Build APK", "Package Project", "smartphone", "bg-rose-500/12 text-rose-500", "navigate('#/build')"],
+          ["Preview", "Test Screen Size", "eye", "bg-indigo-500/12 text-indigo-600", "navigate('#/preview')"],
+          ["Templates", "Starter UI", "layout-grid", "bg-amber-500/12 text-amber-500", "navigate('#/templates')"],
+          ["Docs & Help", "Guides & FAQs", "book-open", "bg-cyan-500/12 text-cyan-600", "navigate('#/docs')"]
+        ].map(([l, sub, ic, bg, act]) => `
+          <button onclick="${act}" class="surface-soft border border-soft wevlo-card-hover rounded-2xl p-3 flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 text-left">
+            <span class="w-10 h-10 rounded-xl ${bg} flex items-center justify-center shrink-0"><i data-lucide="${ic}" class="w-5 h-5"></i></span>
+            <div class="min-w-0">
+              <span class="text-xs font-extrabold block truncate">${l}</span>
+              <span class="text-[10px] text-muted block truncate sm:hidden">${sub}</span>
+            </div>
+          </button>`).join("")}
       </div>
     </div>`;
 }
@@ -860,15 +935,50 @@ function renderDashboard() {
 function renderProjects() {
   const filtered = state.projects.filter((p) => p.name.toLowerCase().includes(state.projSearch.toLowerCase()));
   if (state.projects.length === 0) {
-    return `<div class="wevlo-card p-8 border-2 border-dashed border-soft text-center space-y-4"><h2 class="text-xl font-extrabold">No web projects yet</h2><button onclick="openNewProjectModal()" class="btn-purple px-5 py-2.5 rounded-full text-xs font-bold">+ Create Project</button></div>`;
+    return `
+      <div class="wevlo-card p-8 sm:p-12 border-2 border-dashed border-soft text-center space-y-4">
+        <span class="w-14 h-14 rounded-2xl icon-box-purple mx-auto flex items-center justify-center"><i data-lucide="folder-plus" class="w-7 h-7"></i></span>
+        <div class="space-y-1">
+          <h2 class="text-lg font-extrabold">No web projects yet</h2>
+          <p class="text-xs text-muted">Create an HTML, Multi-File, or WebView app to get started.</p>
+        </div>
+        <button onclick="openNewProjectModal()" class="btn-purple px-6 py-3 rounded-2xl text-xs font-bold">+ Create Project</button>
+      </div>`;
   }
-  return `<div class="flex flex-wrap justify-between gap-3"><h1 class="text-xl font-extrabold">My Projects (${filtered.length})</h1><div class="flex gap-2"><input value="${escapeHtmlAttr(state.projSearch)}" oninput="state.projSearch=this.value;render()" placeholder="Search..." class="border border-soft rounded-full px-4 py-1.5 text-xs bg-transparent"/><button onclick="openNewProjectModal()" class="btn-purple px-4 py-2 rounded-full text-xs font-bold">+ New</button></div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${filtered.map((p) => `<div class="wevlo-card wevlo-card-hover p-5 space-y-3"><div class="flex justify-between"><div><h3 class="font-bold text-base">${escapeHtmlAttr(p.name)}</h3><p class="text-xs text-muted uppercase">${escapeHtmlAttr(p.type)} ${p.pkgName ? "• " + escapeHtmlAttr(p.pkgName) : ""}</p></div><button onclick="confirmDeleteProject('${p.id}')" class="text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div><div class="flex gap-2"><button onclick="openProjectInEditor('${p.id}')" class="btn-purple px-4 py-1.5 rounded-full text-xs font-bold">Edit</button><button onclick="openProjectInPreview('${p.id}')" class="border border-soft px-3.5 py-1.5 rounded-full text-xs font-bold">Preview</button><button onclick="openProjectInBuild('${p.id}')" class="bg-violet-50 text-violet-700 px-3.5 py-1.5 rounded-full text-xs font-bold">Build APK</button></div></div>`).join("")}</div>`;
+  return `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-lg sm:text-xl font-extrabold">My Projects (${filtered.length})</h1>
+        <button onclick="openNewProjectModal()" class="btn-purple px-4 py-2.5 rounded-2xl text-xs font-bold shrink-0">+ New</button>
+      </div>
+      <input value="${escapeHtmlAttr(state.projSearch)}" oninput="state.projSearch=this.value;render()" placeholder="Search your projects..." class="studio-input w-full surface-card border border-soft rounded-2xl px-4 py-2.5 text-xs focus:outline-none focus:border-violet-500"/>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      ${filtered.map((p) => `
+        <div class="wevlo-card wevlo-card-hover p-4 sm:p-5 space-y-3.5">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base truncate">${escapeHtmlAttr(p.name)}</h3>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-500/12 text-violet-600 uppercase shrink-0">${escapeHtmlAttr(p.type)}</span>
+              </div>
+              <p class="text-[11px] text-muted font-mono truncate mt-0.5">${p.pkgName ? escapeHtmlAttr(p.pkgName) : "Local web project"}</p>
+            </div>
+            <button onclick="confirmDeleteProject('${p.id}')" class="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="openProjectInEditor('${p.id}')" class="btn-purple py-2.5 rounded-xl text-xs font-bold">Edit</button>
+            <button onclick="openProjectInPreview('${p.id}')" class="surface-soft border border-soft py-2.5 rounded-xl text-xs font-bold">Preview</button>
+            <button onclick="openProjectInBuild('${p.id}')" class="bg-violet-500/12 text-violet-700 py-2.5 rounded-xl text-xs font-bold">Build APK</button>
+          </div>
+        </div>`).join("")}
+    </div>`;
 }
 
 function renderBuildApk() {
   const proj = getActiveProject();
   if (!proj) {
-    return `<div class="wevlo-card p-6 text-center space-y-3"><h3 class="font-bold">No projects to build</h3><button onclick="navigate('#/projects')" class="btn-purple px-6 py-2.5 rounded-full text-xs font-bold">Go to My Projects</button></div>`;
+    return `<div class="wevlo-card p-8 text-center space-y-3"><h3 class="font-extrabold text-base">No projects to build</h3><button onclick="navigate('#/projects')" class="btn-purple px-6 py-3 rounded-2xl text-xs font-bold">Go to My Projects</button></div>`;
   }
   const prefix = sanitizePkgId(state.profile?.pkgPrefix || "com.wevlo", "com.wevlo");
   const defaultSlug = slugifyPkgPart(proj.name, "myapp");
@@ -879,30 +989,32 @@ function renderBuildApk() {
   if (!proj.repoName) proj.repoName = `wevlo-${proj.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 
   const b = state.buildConfig;
-  const toggleRow = (l, k) => `<div class="flex justify-between items-center py-1.5"><span>${l}</span><label class="toggle-switch"><input type="checkbox" ${b[k] ? "checked" : ""} onchange="state.buildConfig['${k}']=this.checked"><span class="toggle-slider"></span></label></div>`;
+  const toggleRow = (l, k) => `<div class="flex justify-between items-center py-3 px-1"><span>${l}</span><label class="toggle-switch"><input type="checkbox" ${b[k] ? "checked" : ""} onchange="state.buildConfig['${k}']=this.checked"><span class="toggle-slider"></span></label></div>`;
   return `
     <div class="wevlo-card p-5 space-y-4 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-soft">
         <div>
-          <b class="text-base">Build APK (${escapeHtmlAttr(proj.name)})</b>
-          <p class="text-[11px] text-muted mt-0.5">একই অ্যাপের আপডেট দিতে চাইলে একই Repo ও Package ID রেখে বিল্ড করুন (স্থায়ী Keystore ব্যবহার হবে)।</p>
+          <b class="text-base font-extrabold">Build APK (${escapeHtmlAttr(proj.name)})</b>
+          <p class="text-[11px] text-muted mt-0.5">একই Repo ও Package ID রাখলে আগের অ্যাপ ডিলিট না করেই আপডেট হবে।</p>
         </div>
-        <button onclick="downloadPipelineKeystore(document.getElementById('bRepoName')?.value || '${escapeHtmlAttr(proj.repoName)}')" class="px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold">📥 Download Keystore</button>
+        <button onclick="downloadPipelineKeystore(document.getElementById('bRepoName')?.value || '${escapeHtmlAttr(proj.repoName)}')" class="px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold">📥 Keystore (.jks)</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(proj.appName)}" oninput="updateActiveProjBuildField('${proj.id}','appName',this.value)" placeholder="My App" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent"/></div>
-        <div><label class="font-bold text-muted">Package Name (Unique ID)</label><input value="${escapeHtmlAttr(proj.pkgName)}" oninput="updateActiveProjBuildField('${proj.id}','pkgName',this.value)" placeholder="${prefix}.${defaultSlug}" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
-        <div><label class="font-bold text-muted">Version Name</label><input id="bVerName" value="${escapeHtmlAttr(proj.versionName)}" oninput="updateActiveProjBuildField('${proj.id}','versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
-        <div><label class="font-bold text-muted">Version Code</label><input id="bVerCode" type="number" min="1" value="${escapeHtmlAttr(proj.versionCode)}" oninput="updateActiveProjBuildField('${proj.id}','versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
-        <div class="sm:col-span-2"><label class="font-bold text-muted">GitHub Repository Name</label><input id="bRepoName" value="${escapeHtmlAttr(proj.repoName)}" oninput="updateActiveProjBuildField('${proj.id}','repoName',this.value)" class="w-full mt-1 border border-soft rounded-xl px-3 py-2 bg-transparent font-mono"/></div>
+        <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(proj.appName)}" oninput="updateActiveProjBuildField('${proj.id}','appName',this.value)" placeholder="My App" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent"/></div>
+        <div><label class="font-bold text-muted">Package Name (Unique ID)</label><input value="${escapeHtmlAttr(proj.pkgName)}" oninput="updateActiveProjBuildField('${proj.id}','pkgName',this.value)" placeholder="${prefix}.${defaultSlug}" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+        <div class="grid grid-cols-2 gap-2.5 sm:col-span-2">
+          <div><label class="font-bold text-muted">Version Name</label><input id="bVerName" value="${escapeHtmlAttr(proj.versionName)}" oninput="updateActiveProjBuildField('${proj.id}','versionName',this.value)" placeholder="1.0.0" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+          <div><label class="font-bold text-muted">Version Code</label><input id="bVerCode" type="number" min="1" value="${escapeHtmlAttr(proj.versionCode)}" oninput="updateActiveProjBuildField('${proj.id}','versionCode',this.value)" placeholder="1" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+        </div>
+        <div class="sm:col-span-2"><label class="font-bold text-muted">GitHub Repository Name</label><input id="bRepoName" value="${escapeHtmlAttr(proj.repoName)}" oninput="updateActiveProjBuildField('${proj.id}','repoName',this.value)" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
       </div>
-      <div class="space-y-1 border border-soft rounded-2xl p-3.5">
+      <div class="divide-y border border-soft rounded-2xl px-3.5 surface-soft font-semibold">
         ${toggleRow("Auto-Increment VersionCode on Update", "autoBump")}
         ${toggleRow("Enable JavaScript", "jsEnabled")}
         ${toggleRow("Enable DOM Storage", "domStorage")}
         ${toggleRow("Fullscreen Mode", "fullscreen")}
       </div>
-      <button onclick="buildProjectToApk('${proj.id}')" class="w-full btn-purple py-3.5 rounded-full text-sm font-bold">Start Build APK →</button>
+      <button onclick="buildProjectToApk('${proj.id}')" class="w-full btn-purple py-3.5 rounded-2xl text-sm font-extrabold">🚀 Start Build APK →</button>
       <div id="buildProjLog" class="hidden border border-soft rounded-2xl p-4"></div>
     </div>`;
 }
@@ -911,33 +1023,37 @@ function renderWeb2App() {
   const w = state.web2app;
   const repoGuess = "wevlo-" + slugifyPkgPart(w.appName, "webapp");
   return `
-    <div class="hero-lavender rounded-[24px] p-5 flex justify-between items-center">
+    <div class="hero-lavender rounded-[26px] p-5 flex justify-between items-center gap-3">
       <div>
         <h1 class="text-xl font-extrabold text-slate-900">Website Into <span class="text-violet-700">Android App</span></h1>
         <p class="text-[11px] text-slate-600 mt-0.5">Fixed Keystore &amp; Auto-Update Notice built-in!</p>
       </div>
-      <div class="icon-box-purple w-11 h-11 rounded-2xl flex items-center justify-center"><i data-lucide="globe" class="w-5 h-5"></i></div>
+      <div class="icon-box-purple w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></div>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-7 wevlo-card p-5 space-y-3 text-xs">
-        <div><label class="font-bold text-muted">Website URL</label><input value="${escapeHtmlAttr(w.url)}" oninput="updateW2A('url',this.value)" placeholder="https://" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent"/></div>
+      <div class="lg:col-span-7 wevlo-card p-5 space-y-3.5 text-xs">
+        <div><label class="font-bold text-muted">Website URL</label><input value="${escapeHtmlAttr(w.url)}" oninput="updateW2A('url',this.value)" placeholder="https://" class="studio-input w-full mt-1 border border-soft rounded-2xl px-4 py-2.5 bg-transparent"/></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(w.appName)}" oninput="updateW2A('appName',this.value)" placeholder="App Name" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent"/></div>
-          <div><label class="font-bold text-muted">Package ID (Unique)</label><input id="w2aPkgInput" value="${escapeHtmlAttr(w.pkgName)}" oninput="state.web2app.pkgEdited=true; updateW2A('pkgName',this.value)" placeholder="com.myapp.web" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
-          <div><label class="font-bold text-muted">Version Name</label><input id="w2aVerName" value="${escapeHtmlAttr(w.versionName || "1.0.0")}" oninput="updateW2A('versionName',this.value)" placeholder="1.0.0" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
-          <div><label class="font-bold text-muted">Version Code</label><input id="w2aVerCode" type="number" min="1" value="${escapeHtmlAttr(w.versionCode || 1)}" oninput="updateW2A('versionCode',this.value)" placeholder="1" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+          <div><label class="font-bold text-muted">App Name</label><input value="${escapeHtmlAttr(w.appName)}" oninput="updateW2A('appName',this.value)" placeholder="App Name" class="studio-input w-full mt-1 border border-soft rounded-2xl px-4 py-2.5 bg-transparent"/></div>
+          <div><label class="font-bold text-muted">Package ID (Unique)</label><input id="w2aPkgInput" value="${escapeHtmlAttr(w.pkgName)}" oninput="state.web2app.pkgEdited=true; updateW2A('pkgName',this.value)" placeholder="com.myapp.web" class="studio-input w-full mt-1 border border-soft rounded-2xl px-4 py-2.5 bg-transparent font-mono"/></div>
         </div>
-        <div class="flex justify-between items-center py-1 px-1">
-          <span class="font-bold text-muted">Auto-Increment VersionCode on Update</span>
-          <label class="toggle-switch"><input type="checkbox" ${w.autoBump !== false ? "checked" : ""} onchange="updateW2A('autoBump',this.checked)"><span class="toggle-slider"></span></label>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="font-bold text-muted">Version Name</label><input id="w2aVerName" value="${escapeHtmlAttr(w.versionName || "1.0.0")}" oninput="updateW2A('versionName',this.value)" placeholder="1.0.0" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
+          <div><label class="font-bold text-muted">Version Code</label><input id="w2aVerCode" type="number" min="1" value="${escapeHtmlAttr(w.versionCode || 1)}" oninput="updateW2A('versionCode',this.value)" placeholder="1" class="studio-input w-full mt-1 border border-soft rounded-2xl px-3.5 py-2.5 bg-transparent font-mono"/></div>
         </div>
-        <div class="flex justify-between items-center py-1 px-1">
-          <span class="font-bold text-muted">Fullscreen Mode</span>
-          <label class="toggle-switch"><input type="checkbox" ${w.fullscreen ? "checked" : ""} onchange="updateW2A('fullscreen',this.checked)"><span class="toggle-slider"></span></label>
+        <div class="surface-soft border border-soft rounded-2xl px-3.5 divide-y font-semibold">
+          <div class="flex justify-between items-center py-3">
+            <span>Auto-Increment VersionCode</span>
+            <label class="toggle-switch"><input type="checkbox" ${w.autoBump !== false ? "checked" : ""} onchange="updateW2A('autoBump',this.checked)"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="flex justify-between items-center py-3">
+            <span>Fullscreen Mode</span>
+            <label class="toggle-switch"><input type="checkbox" ${w.fullscreen ? "checked" : ""} onchange="updateW2A('fullscreen',this.checked)"><span class="toggle-slider"></span></label>
+          </div>
         </div>
-        <div class="flex gap-2">
-          <button onclick="startWeb2AppBuild()" class="flex-1 btn-purple py-3.5 rounded-full text-sm font-bold">🚀 Convert to Android App →</button>
-          <button onclick="downloadPipelineKeystore('${repoGuess}')" title="Download Keystore (.jks)" class="px-4 py-3 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold">🔐 .jks</button>
+        <div class="flex gap-2 pt-1">
+          <button onclick="startWeb2AppBuild()" class="flex-1 btn-purple py-3.5 rounded-2xl text-sm font-extrabold">🚀 Convert to APK →</button>
+          <button onclick="downloadPipelineKeystore('${repoGuess}')" title="Download Keystore (.jks)" class="px-4 py-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold shrink-0">🔐 .jks</button>
         </div>
         <div id="w2aLog" class="hidden border border-soft rounded-2xl p-4"></div>
       </div>
@@ -956,15 +1072,24 @@ function renderWeb2App() {
 
 function renderTemplates() {
   return `
-    <h1 class="text-xl font-extrabold">Templates</h1>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      ${["Portfolio Landing", "E-Commerce Store", "News & Blog App"]
+    <h1 class="text-lg sm:text-xl font-extrabold">Starter Templates</h1>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      ${[
+        ["Portfolio Landing", "Personal bio & showcase UI", "user"],
+        ["E-Commerce Store", "Shop cards & cart layout", "shopping-bag"],
+        ["News & Blog App", "Article feed & reader UI", "newspaper"]
+      ]
         .map(
-          (n) => `
-        <div class="wevlo-card wevlo-card-hover p-5 space-y-3">
-          <h3 class="font-bold text-base">${n}</h3>
-          <p class="text-xs text-muted">Ready-to-edit HTML/CSS/JS starter.</p>
-          <button onclick="cloneTemplate('${n}')" class="w-full btn-purple py-2.5 rounded-full text-xs font-bold">Use Template</button>
+          ([n, desc, ic]) => `
+        <div class="wevlo-card wevlo-card-hover p-5 space-y-3.5">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-2xl bg-violet-500/12 text-violet-600 flex items-center justify-center shrink-0"><i data-lucide="${ic}" class="w-5 h-5"></i></span>
+            <div>
+              <h3 class="font-extrabold text-base">${n}</h3>
+              <p class="text-xs text-muted">${desc}</p>
+            </div>
+          </div>
+          <button onclick="cloneTemplate('${n}')" class="w-full btn-purple py-3 rounded-2xl text-xs font-bold">Use Template →</button>
         </div>`
         )
         .join("")}
@@ -987,31 +1112,52 @@ function renderPreview() {
   }
   const doc = `<!DOCTYPE html><html><head><style>${cssBody}</style></head><body>${htmlBody}<script>${jsBody}<\/script></body></html>`;
   const w = { phone: "max-w-[360px]", tablet: "max-w-[700px]", desktop: "max-w-full" }[state.previewDevice];
-  return `<div class="wevlo-card p-4 flex justify-between items-center"><b class="text-sm">${escapeHtmlAttr(proj.name)}</b><div class="flex gap-1.5">${["phone", "tablet", "desktop"].map((d) => `<button onclick="state.previewDevice='${d}';render()" class="px-3 py-1 rounded-full text-xs font-bold capitalize ${state.previewDevice === d ? "btn-purple" : "border border-soft"}">${d}</button>`).join("")}</div></div><div class="flex justify-center"><iframe class="${w} w-full h-[520px] bg-white rounded-3xl border-4 border-slate-800 shadow-xl" srcdoc="${escapeHtmlAttr(doc)}"></iframe></div>`;
+  return `
+    <div class="wevlo-card p-3.5 flex flex-wrap justify-between items-center gap-2">
+      <b class="text-sm truncate">${escapeHtmlAttr(proj.name)}</b>
+      <div class="flex gap-1 surface-soft p-1 rounded-2xl border border-soft">
+        ${["phone", "tablet", "desktop"].map((d) => `<button onclick="state.previewDevice='${d}';render()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize ${state.previewDevice === d ? "btn-purple" : "text-muted"}">${d}</button>`).join("")}
+      </div>
+    </div>
+    <div class="flex justify-center">
+      <iframe class="${w} w-full h-[540px] bg-white rounded-[32px] border-[6px] border-slate-900 shadow-2xl" srcdoc="${escapeHtmlAttr(doc)}"></iframe>
+    </div>`;
 }
 
 function renderSettings() {
   const pr = state.profile;
   return `
-    <div class="wevlo-card p-5 space-y-4 text-xs">
-      <h1 class="text-xl font-extrabold">Settings &amp; Connections</h1>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="font-bold text-muted">Developer Name</label>
-          <input value="${escapeHtmlAttr(pr.name || "")}" placeholder="Enter your name" oninput="state.profile.name=this.value" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent"/>
+    <div class="space-y-4 max-w-2xl mx-auto">
+      <div class="wevlo-card p-5 space-y-4 text-xs">
+        <div class="flex items-center gap-3 pb-2 border-b border-soft">
+          <span class="w-10 h-10 rounded-2xl icon-box-purple flex items-center justify-center"><i data-lucide="user" class="w-5 h-5"></i></span>
+          <div>
+            <h1 class="text-base font-extrabold">Developer Profile</h1>
+            <p class="text-[11px] text-muted">Default identity for new Android apps</p>
+          </div>
         </div>
-        <div>
-          <label class="font-bold text-muted">Default Package Prefix</label>
-          <input value="${escapeHtmlAttr(pr.pkgPrefix || "com.wevlo")}" placeholder="com.mycompany" oninput="state.profile.pkgPrefix=this.value" class="w-full mt-1 border border-soft rounded-xl px-3.5 py-2.5 bg-transparent font-mono"/>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-muted">Developer Name</label>
+            <input value="${escapeHtmlAttr(pr.name || "")}" placeholder="Enter your name" oninput="state.profile.name=this.value" class="studio-input w-full mt-1 border border-soft rounded-2xl px-4 py-2.5 bg-transparent"/>
+          </div>
+          <div>
+            <label class="font-bold text-muted">Default Package Prefix</label>
+            <input value="${escapeHtmlAttr(pr.pkgPrefix || "com.wevlo")}" placeholder="com.mycompany" oninput="state.profile.pkgPrefix=this.value" class="studio-input w-full mt-1 border border-soft rounded-2xl px-4 py-2.5 bg-transparent font-mono"/>
+          </div>
         </div>
+        <button onclick="saveUserProfile()" class="w-full sm:w-auto btn-purple px-6 py-3 rounded-2xl font-bold">Save Profile</button>
       </div>
-      <div class="flex flex-wrap gap-2.5">
-        <button onclick="saveUserProfile()" class="btn-purple px-5 py-2.5 rounded-full font-bold">Save Profile</button>
-        <button onclick="loginWithGithub()" class="border border-soft px-4 py-2.5 rounded-full font-bold">Connect GitHub (OAuth)</button>
-        <button onclick="openGhTokenModal()" class="border border-soft px-4 py-2.5 rounded-full font-bold">GitHub via Token</button>
-        <button onclick="loginWithGoogle()" class="border border-soft px-4 py-2.5 rounded-full font-bold">Connect Google</button>
-        <button onclick="openEmailAuthModal()" class="border border-violet-400 text-violet-700 px-4 py-2.5 rounded-full font-bold">Email / Password</button>
-        <button onclick="confirmLogout()" class="border border-rose-300 text-rose-600 px-4 py-2.5 rounded-full font-bold">Disconnect / Sign Out</button>
+
+      <div class="wevlo-card p-5 space-y-3 text-xs">
+        <h2 class="text-base font-extrabold pb-2 border-b border-soft">Accounts &amp; Cloud Connections</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="loginWithGithub()" class="surface-soft border border-soft py-3 px-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition"><i data-lucide="github" class="w-4 h-4"></i> Connect GitHub (OAuth)</button>
+          <button onclick="openGhTokenModal()" class="surface-soft border border-soft py-3 px-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition"><i data-lucide="key" class="w-4 h-4 text-violet-600"></i> GitHub via Token</button>
+          <button onclick="loginWithGoogle()" class="surface-soft border border-soft py-3 px-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">Continue with Google</button>
+          <button onclick="openEmailAuthModal()" class="border border-violet-500/40 bg-violet-500/10 text-violet-700 py-3 px-4 rounded-2xl font-bold active:scale-[0.98] transition">Email / Password</button>
+        </div>
+        <button onclick="confirmLogout()" class="w-full border border-rose-500/30 bg-rose-500/5 text-rose-600 py-3 rounded-2xl font-bold mt-2 active:scale-[0.98] transition">Disconnect / Sign Out</button>
       </div>
     </div>`;
 }
@@ -1186,8 +1332,8 @@ window.render = function render() {
   if (headerEl) headerEl.classList.toggle("hidden", isFullIde);
   if (sidebarEl) sidebarEl.classList.toggle("lg:hidden", isFullIde);
   if (bnavEl) bnavEl.classList.toggle("hidden", isFullIde);
-  if (c?.parentElement) c.parentElement.className = isFullIde ? "flex-1 flex flex-col min-w-0" : "flex-1 flex flex-col min-w-0 pb-24 lg:pb-8";
-  if (c) c.className = isFullIde ? "w-full min-h-screen p-0" : "max-w-5xl w-full mx-auto px-4 py-5 space-y-5";
+  if (c?.parentElement) c.parentElement.className = isFullIde ? "flex-1 flex flex-col min-w-0" : "flex-1 flex flex-col min-w-0 pb-28 lg:pb-8";
+  if (c) c.className = isFullIde ? "w-full min-h-screen p-0" : "max-w-5xl w-full mx-auto px-3.5 sm:px-5 py-4 sm:py-5 space-y-4 sm:space-y-5";
 
   const extraHtml = renderExtraPages({
     state,
