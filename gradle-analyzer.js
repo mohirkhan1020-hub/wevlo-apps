@@ -95,7 +95,7 @@ export function buildFrameworkStarter(lang = "java", opts = {}) {
       "app/src/main/AndroidManifest.xml": DEFAULT_ANDROID_TEMPLATES["app/src/main/AndroidManifest.xml"],
       "app/src/main/res/values/strings.xml": `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">${safeXmlAppName}</string>\n</resources>`,
       "app/src/main/res/layout/activity_main.xml": `<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n    android:orientation="vertical"\n    android:gravity="center"\n    android:padding="24dp">\n\n    <TextView\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="Hello, ${safeXmlAppName}!"\n        android:textSize="22sp"\n        android:textStyle="bold" />\n</LinearLayout>`,
-      [`app/src/main/java/${pkgPath}/MainActivity.kt`]: `package ${pkg}\n\nimport android.app.Activity\nimport android.os.Bundle\n\nclass MainActivity : Activity() {\n    override fun onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}`
+      [`app/src/main/java/${pkgPath}/MainActivity.kt`]: `package ${pkg}\n\nimport android.app.Activity\nimport android.os.Bundle\n\nclass MainActivity : Activity() {\n    override fun onCreate(Bundle savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}`
     };
   }
 
