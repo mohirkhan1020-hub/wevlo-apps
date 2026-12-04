@@ -95,7 +95,7 @@ export function buildFrameworkStarter(lang = "java", opts = {}) {
       "app/src/main/AndroidManifest.xml": DEFAULT_ANDROID_TEMPLATES["app/src/main/AndroidManifest.xml"],
       "app/src/main/res/values/strings.xml": `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">${safeXmlAppName}</string>\n</resources>`,
       "app/src/main/res/layout/activity_main.xml": `<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n    android:orientation="vertical"\n    android:gravity="center"\n    android:padding="24dp">\n\n    <TextView\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="Hello, ${safeXmlAppName}!"\n        android:textSize="22sp"\n        android:textStyle="bold" />\n</LinearLayout>`,
-      [`app/src/main/java/${pkgPath}/MainActivity.kt`]: `package ${pkg}\n\nimport android.app.Activity\nimport android.os.Bundle\n\nclass MainActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}`
+      [`app/src/main/java/${pkgPath}/MainActivity.kt`]: `package ${pkg}\n\nimport android.app.Activity\nimport android.os.Bundle\n\nclass MainActivity : Activity() {\n    override fun onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}`
     };
   }
 
@@ -354,11 +354,11 @@ function getZeroCodeUpdaterStepYaml() {
               if os.path.isfile(gp):
                   txt = open(gp, encoding="utf-8").read()
                   if gname.endswith(".kts"):
-                      txt = re.sub(r'versionCode\\s*=\\s*\\d+', f'versionCode = {vc}', txt)
-                      txt = re.sub(r'versionName\\s*=\\s*"[^"]*"', f'versionName = "{vn}"', txt)
+                      txt = re.sub(r'(?m)^(\\s*)versionCode\\s*=\\s*[^\\r\\n]+', rf'\\1versionCode = {vc}', txt)
+                      txt = re.sub(r'(?m)^(\\s*)versionName\\s*=\\s*[^\\r\\n]+', rf'\\1versionName = "{vn}"', txt)
                   else:
-                      txt = re.sub(r'versionCode\\s+\\d+', f'versionCode {vc}', txt)
-                      txt = re.sub(r'versionName\\s+["\\x27][^"\\x27]*["\\x27]', f'versionName "{vn}"', txt)
+                      txt = re.sub(r'(?m)^(\\s*)versionCode(?:\\s*=\\s*|\\s+)[^\\r\\n]+', rf'\\1versionCode {vc}', txt)
+                      txt = re.sub(r'(?m)^(\\s*)versionName(?:\\s*=\\s*|\\s+)[^\\r\\n]+', rf'\\1versionName "{vn}"', txt)
                   open(gp, "w", encoding="utf-8").write(txt)
           PYEOF
             fi
@@ -491,13 +491,15 @@ function getSignApksStepYaml(searchPath = ".") {
           for F in "\${APKS[@]}"; do
             BASE=$(basename "$F")
             if [ -n "$BUILD_TOOLS_DIR" ] && [ -f "keystore/wevlo_release.jks" ]; then
+              SIGNED_BASE="\${BASE/-unsigned/}"
               "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$F" "wevlo_signed_out/aligned_$BASE"
-              "$BUILD_TOOLS_DIR/apksigner" sign --ks keystore/wevlo_release.jks --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$ALIAS_NAME" --out "wevlo_signed_out/$BASE" "wevlo_signed_out/aligned_$BASE"
+              "$BUILD_TOOLS_DIR/apksigner" sign --ks keystore/wevlo_release.jks --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$ALIAS_NAME" --out "wevlo_signed_out/$SIGNED_BASE" "wevlo_signed_out/aligned_$BASE"
               rm -f "wevlo_signed_out/aligned_$BASE"
+              if [ -z "$FIRST_SIGNED" ]; then FIRST_SIGNED="wevlo_signed_out/$SIGNED_BASE"; fi
             else
               cp "$F" "wevlo_signed_out/$BASE"
+              if [ -z "$FIRST_SIGNED" ]; then FIRST_SIGNED="wevlo_signed_out/$BASE"; fi
             fi
-            if [ -z "$FIRST_SIGNED" ]; then FIRST_SIGNED="wevlo_signed_out/$BASE"; fi
           done
           if [ -n "$FIRST_SIGNED" ] && [ ! -f "wevlo_signed_out/app-release.apk" ]; then
             cp "$FIRST_SIGNED" "wevlo_signed_out/app-release.apk"
@@ -573,7 +575,7 @@ ${getSignApksStepYaml("build/app/outputs")}
         env:
           GH_TOKEN: \${{ github.token }}
         run: |
-          mapfile -t FILES < <(find wevlo_signed_out -type f \( -name "*.apk" -o -name "*.aab" \) 2>/dev/null)
+          mapfile -t FILES < <(find wevlo_signed_out -type f \\( -name "*.apk" -o -name "*.aab" \\) 2>/dev/null)
           if [ \${#FILES[@]} -gt 0 ]; then
             TAG="v${safeTagVer}-\${{ github.run_number }}"
             gh release create "$TAG" "\${FILES[@]}" --title "$TAG" --notes "Built with Wevlo (Fixed Keystore)" || gh release upload "$TAG" "\${FILES[@]}" --clobber
@@ -638,7 +640,7 @@ ${getSignApksStepYaml("android/app/build/outputs")}
         env:
           GH_TOKEN: \${{ github.token }}
         run: |
-          mapfile -t FILES < <(find wevlo_signed_out -type f \( -name "*.apk" -o -name "*.aab" \) 2>/dev/null)
+          mapfile -t FILES < <(find wevlo_signed_out -type f \\( -name "*.apk" -o -name "*.aab" \\) 2>/dev/null)
           if [ \${#FILES[@]} -gt 0 ]; then
             TAG="v${safeTagVer}-\${{ github.run_number }}"
             gh release create "$TAG" "\${FILES[@]}" --title "$TAG" --notes "Built with Wevlo (Fixed Keystore)" || gh release upload "$TAG" "\${FILES[@]}" --clobber
@@ -738,7 +740,7 @@ ${getSignApksStepYaml(".")}
         env:
           GH_TOKEN: \${{ github.token }}
         run: |
-          mapfile -t FILES < <(find wevlo_signed_out -type f \( -name "*.apk" -o -name "*.aab" \) 2>/dev/null)
+          mapfile -t FILES < <(find wevlo_signed_out -type f \\( -name "*.apk" -o -name "*.aab" \\) 2>/dev/null)
           if [ \${#FILES[@]} -gt 0 ]; then
             TAG="v${safeTagVer}-\${{ github.run_number }}"
             gh release create "$TAG" "\${FILES[@]}" --title "$TAG" --notes "Built with Wevlo (Fixed Keystore)" || gh release upload "$TAG" "\${FILES[@]}" --clobber
